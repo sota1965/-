@@ -738,9 +738,38 @@ button{font-family:inherit;}
 @media (min-width:769px){
   #detail-panel{
     top:0;right:0;bottom:0;
-    width:380px;
+    width:var(--panel-w,380px);
   }
   #backdrop{display:none !important;}
+}
+/* panel width resizer (desktop) */
+#panel-resizer{
+  display:none;
+}
+@media (min-width:769px){
+  #panel-resizer{
+    display:block;
+    position:absolute;
+    top:0;bottom:0;left:-7px;
+    width:14px;
+    cursor:ew-resize;
+    touch-action:none;
+    z-index:5;
+  }
+  #panel-resizer::after{
+    content:"";
+    position:absolute;
+    top:50%;left:50%;
+    transform:translate(-50%,-50%);
+    width:4px;height:44px;
+    border-radius:2px;
+    background:var(--line);
+    opacity:.7;
+  }
+  #panel-resizer:hover::after,#panel-resizer.dragging::after{
+    background:var(--accent,#D8402F);
+    opacity:1;
+  }
 }
 /* mobile: bottom sheet */
 @media (max-width:768px){
@@ -1002,6 +1031,7 @@ input[type=text],input[type=number],input[type=date],.field-group textarea,.fiel
 <div id="backdrop"></div>
 
 <aside id="detail-panel">
+  <div id="panel-resizer" title="ドラッグで幅を調整（ダブルクリックでリセット）"></div>
   <div class="sheet-handle"></div>
   <div class="panel-head">
     <div style="flex:1;min-width:0;">
@@ -3594,6 +3624,53 @@ function bindUI(){
     b.classList.toggle('active', b.dataset.mainTab === mainTab);
     b.addEventListener('click', function(){ switchMainTab(b.dataset.mainTab); });
   });
+
+  /* ---- detail panel width resizer (desktop) ---- */
+  (function(){
+    var panel = $('#detail-panel');
+    var resizer = $('#panel-resizer');
+    if(!panel || !resizer) return;
+    var KEY = 'ema_panel_width_v1';
+    function clampW(w){
+      var max = Math.max(320, Math.floor(window.innerWidth * 0.75));
+      return Math.min(Math.max(Math.round(w), 300), max);
+    }
+    function applyW(w){
+      panel.style.setProperty('--panel-w', clampW(w) + 'px');
+    }
+    try{
+      var saved = parseInt(localStorage.getItem(KEY) || '', 10);
+      if(saved) applyW(saved);
+    }catch(e){}
+    var dragging = false;
+    resizer.addEventListener('pointerdown', function(ev){
+      dragging = true;
+      resizer.classList.add('dragging');
+      try{ resizer.setPointerCapture(ev.pointerId); }catch(e){}
+      ev.preventDefault();
+    });
+    resizer.addEventListener('pointermove', function(ev){
+      if(!dragging) return;
+      applyW(window.innerWidth - ev.clientX);
+    });
+    function endDrag(ev){
+      if(!dragging) return;
+      dragging = false;
+      resizer.classList.remove('dragging');
+      var w = panel.getBoundingClientRect().width;
+      try{ localStorage.setItem(KEY, String(Math.round(w))); }catch(e){}
+    }
+    resizer.addEventListener('pointerup', endDrag);
+    resizer.addEventListener('pointercancel', endDrag);
+    resizer.addEventListener('dblclick', function(){
+      applyW(380);
+      try{ localStorage.setItem(KEY, '380'); }catch(e){}
+    });
+    window.addEventListener('resize', function(){
+      var cur = parseInt((panel.style.getPropertyValue('--panel-w') || '').replace('px',''), 10);
+      if(cur) applyW(cur);
+    });
+  })();
 
   $('#p-close').addEventListener('click', closePanel);
   $('#backdrop').addEventListener('click', closePanel);
