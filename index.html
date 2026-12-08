@@ -1154,6 +1154,12 @@ var TYPE_META = {
   kbOther:      { label:'基礎',     cssVar:'--accent-kb' }
 };
 var MOVEMENT_TYPES = ['movementGood','movementError','movementBoth'];
+var SEARCH_BUCKETS = [
+  { key:'training', label:'練習法', types:['trainingMethod'] },
+  { key:'movement', label:'競技動作', types:MOVEMENT_TYPES },
+  { key:'treatment', label:'治療法', types:['treatmentMethod'] },
+  { key:'disease', label:'疾患', types:['diseaseInfo'] }
+];
 var DETAIL_TYPES = ['cause','effect','correction','anatomy','physiology','note'];
 var DETAIL_FIELD_DEFS = [
   { key:'causeText',       label:'原因・根拠', cssVar:'--accent-cause' },
@@ -1249,6 +1255,7 @@ var listCreatingLevel = null;
 var listContentCreating = null;
 var listMethodFilter = [];
 var searchTypeFilter = [];
+var searchBucketFilter = '';
 var searchTagFilter = [];
 var tagListOpen = false;
 var editMode = true;
@@ -1285,7 +1292,7 @@ function saveCollapsed(){
 }
 
 /* recently viewed content pages — kept outside the node data so it never
-   leaks into exports; most recent first, capped at 10 */
+   leaks into exports; most recent first, capped at 3 */
 var RECENT_KEY = 'ema_recent_v1';
 function loadRecentIds(){
   try{
@@ -1296,7 +1303,7 @@ function loadRecentIds(){
 function recordRecent(id){
   var arr = loadRecentIds().filter(function(x){ return x !== id; });
   arr.unshift(id);
-  arr = arr.slice(0, 10);
+  arr = arr.slice(0, 3);
   try{ localStorage.setItem(RECENT_KEY, JSON.stringify(arr)); }catch(e){}
 }
 
@@ -3041,18 +3048,17 @@ function renderSearchResults(){
   wrap.appendChild(hint);
 
   var typeFilterRow = el('div','mc-filter-row');
-  MOVEMENT_TYPES.forEach(function(t){
-    var btn = el('button','mc-pill' + (searchTypeFilter.indexOf(t)!==-1 ? ' active' : ''));
+  SEARCH_BUCKETS.forEach(function(b){
+    var btn = el('button','mc-pill' + (searchBucketFilter===b.key ? ' active' : ''));
     btn.type = 'button';
-    btn.style.setProperty('--mc-color', 'var(' + TYPE_META[t].cssVar + ')');
-    btn.textContent = TYPE_META[t].label;
-    btn.addEventListener('click', function(tt){
+    btn.style.setProperty('--mc-color', 'var(' + TYPE_META[b.types[0]].cssVar + ')');
+    btn.textContent = b.label;
+    btn.addEventListener('click', function(bb){
       return function(){
-        var idx = searchTypeFilter.indexOf(tt);
-        if(idx===-1) searchTypeFilter.push(tt); else searchTypeFilter.splice(idx,1);
+        searchBucketFilter = (searchBucketFilter===bb.key) ? '' : bb.key;
         renderSearchResults();
       };
-    }(t));
+    }(b));
     typeFilterRow.appendChild(btn);
   });
   wrap.appendChild(typeFilterRow);
@@ -3146,6 +3152,12 @@ function renderSearchResults(){
     .filter(function(n){ return n.kind === 'content' && n.parentId !== null && matchesSearch(n); })
     .filter(function(n){ return !searchTypeFilter.length || searchTypeFilter.indexOf(n.type) !== -1; })
     .filter(function(n){
+      if(!searchBucketFilter) return true;
+      var b = null;
+      SEARCH_BUCKETS.forEach(function(x){ if(x.key===searchBucketFilter) b = x; });
+      return b ? b.types.indexOf(n.type) !== -1 : true;
+    })
+    .filter(function(n){
       if(!searchTagFilter.length) return true;
       var tags = n.tags||[];
       return searchTagFilter.every(function(t){ return tags.indexOf(t) !== -1; });
@@ -3219,7 +3231,7 @@ function renderShortcutSections(wrap){
     wrap.appendChild(pw);
   }
 
-  var recent = loadRecentIds().map(function(id){ return nodesById[id]; })
+  var recent = loadRecentIds().slice(0, 3).map(function(id){ return nodesById[id]; })
     .filter(function(n){ return n && n.kind === 'content'; });
   if(recent.length){
     var rw = el('div','list-level');
