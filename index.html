@@ -947,6 +947,26 @@ button{font-family:inherit;}
 .link-map-caption{font-size:11px;color:var(--ink-soft);text-align:center;margin-top:2px;}
 .meta-fields-row{display:flex;gap:8px;}
 .meta-fields-row .field-group{flex:1;}
+
+/* === v6.9: menu builder === */
+.menu-cause-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.menu-cause-label{font-size:12px;font-weight:700;color:var(--ink-soft);}
+.menu-cause-chip{border:1px solid var(--line);background:var(--card-bg);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer;}
+.menu-cause-none{font-size:13px;color:var(--ink-soft);}
+.menu-mini-btn{border:1px solid var(--line);background:transparent;color:var(--ink-soft);border-radius:8px;padding:3px 8px;font-size:12px;cursor:pointer;}
+.menu-steps{display:flex;flex-direction:column;gap:6px;}
+.menu-stage-row{display:flex;align-items:center;gap:6px;background:var(--bg-canvas);border-radius:8px;padding:6px 10px;margin-top:6px;}
+.menu-stage-label{font-size:13px;font-weight:800;color:var(--ink);flex:1;}
+.menu-step-row{display:flex;align-items:flex-start;gap:8px;background:var(--card-bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;}
+.menu-step-idx{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--accent-cause);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:2px;}
+.menu-step-main{flex:1;min-width:0;}
+.menu-step-title{font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;}
+.menu-step-note{font-size:12px;color:var(--ink-soft);margin-top:2px;}
+.menu-step-note-input{width:100%;margin-top:4px;font-size:12px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);}
+.menu-add-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.menu-add-btn{border:1px dashed var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;}
+.menu-empty{font-size:13px;color:var(--ink-soft);padding:6px 0;}
+.menu-link-row{background:var(--card-bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;margin-bottom:6px;}
 </style>
 
 <style>
@@ -1002,6 +1022,7 @@ input[type=text],input[type=number],input[type=date],.field-group textarea,.fiel
     <button type="button" class="main-tab active" data-main-tab="atlas">種目</button>
     <button type="button" class="main-tab" data-main-tab="memo">学びメモ</button>
     <button type="button" class="main-tab" data-main-tab="knowledge">基礎</button>
+    <button type="button" class="main-tab" data-main-tab="menu">メニュー</button>
   </div>
 
   <div id="list-view">
@@ -1147,6 +1168,7 @@ var TYPE_META = {
   diseaseInfo: { label:'疾患', cssVar:'--accent-disease' },
   classification:  { label:'分類',   cssVar:'--accent-physiology' },
   learningMemo: { label:'学びメモ', cssVar:'--accent-memo' },
+  menu:       { label:'メニュー表', cssVar:'--accent-cause' },
   kbDisease:    { label:'疾患',     cssVar:'--accent-kb' },
   kbAnatomy:    { label:'解剖',     cssVar:'--accent-kb' },
   kbPhysiology: { label:'生理',     cssVar:'--accent-kb' },
@@ -1242,8 +1264,8 @@ var categoryFilter = 'all';
 var searchQuery = '';
 var currentView = 'list';
 var mainTab = 'atlas';
-try{ var savedMainTab = localStorage.getItem('ema_main_tab'); if(savedMainTab === 'memo' || savedMainTab === 'knowledge') mainTab = savedMainTab; }catch(e){}
-var cardTagFilter = { memo: [], knowledge: [] };
+try{ var savedMainTab = localStorage.getItem('ema_main_tab'); if(savedMainTab === 'memo' || savedMainTab === 'knowledge' || savedMainTab === 'menu') mainTab = savedMainTab; }catch(e){}
+var cardTagFilter = { memo: [], knowledge: [], menu: [] };
 var KB_TYPES = ['kbDisease','kbAnatomy','kbPhysiology','kbTest','kbOther'];
 var pan = { x: 0, y: 0 };
 var zoom = 1;
@@ -2216,7 +2238,7 @@ function openPanel(id){
   selectedId = id;
   var ndOpen = nodesById[id];
   if(ndOpen){
-    var wantTab = ndOpen.kind === 'memo' ? 'memo' : ndOpen.kind === 'knowledge' ? 'knowledge' : 'atlas';
+    var wantTab = ndOpen.kind === 'memo' ? 'memo' : ndOpen.kind === 'knowledge' ? 'knowledge' : ndOpen.kind === 'menu' ? 'menu' : 'atlas';
     if(wantTab !== mainTab){ applyMainTab(wantTab); renderListView(); }
   }
   if(nodesById[id] && nodesById[id].kind === 'content') recordRecent(id);
@@ -2240,7 +2262,7 @@ function renderPanelContent(node){
     $('#p-body').innerHTML = '<div class="root-note">読み込み中…</div>';
     return;
   }
-  if(node.kind === 'memo' || node.kind === 'knowledge'){ renderCardPanel(node); return; }
+  if(node.kind === 'memo' || node.kind === 'knowledge' || node.kind === 'menu'){ renderCardPanel(node); return; }
   var isRoot = node.parentId === null;
   var isCategory = node.kind === 'category';
   var meta = typeMetaOf(node);
@@ -2478,6 +2500,8 @@ function renderPanelContent(node){
       autoGrow(ta);
     });
 
+  }
+  if(isInjuryCategory){
     var pfg = el('div','field-group');
     var plbl = el('label'); plbl.textContent = PROCEDURE_FIELD_DEF.label;
     plbl.style.color = cssColor(PROCEDURE_FIELD_DEF.cssVar);
@@ -2490,6 +2514,36 @@ function renderPanelContent(node){
     pfg.appendChild(plbl); pfg.appendChild(pta);
     body.appendChild(pfg);
     autoGrow(pta);
+  }
+
+  if(MOVEMENT_TYPES.indexOf(node.type) !== -1){
+    var menuGroup = el('div','field-group');
+    menuGroup.appendChild(labelEl('この原因へのメニュー'));
+    var myMenus = Object.keys(nodesById).map(function(id){ return nodesById[id]; })
+      .filter(function(n){ return n.kind === 'menu' && n.causeId === node.id; })
+      .sort(function(a, b){ return (a.createdAt||0) - (b.createdAt||0); });
+    if(myMenus.length){
+      myMenus.forEach(function(mn){
+        var mrow = el('div','menu-link-row');
+        var mcount = (mn.steps || []).filter(function(s){ return s.k === 'item'; }).length;
+        mrow.textContent = (mn.title || '(無題)') + '（練習法' + mcount + '件）';
+        mrow.addEventListener('click', function(){ openPanel(mn.id); });
+        menuGroup.appendChild(mrow);
+      });
+    } else {
+      var mno = el('div','menu-empty'); mno.textContent = 'まだメニューがありません。';
+      menuGroup.appendChild(mno);
+    }
+    if(editMode){
+      var mkBtn = el('button','menu-add-btn'); mkBtn.type = 'button'; mkBtn.textContent = '＋ この原因のメニューを作る';
+      mkBtn.addEventListener('click', function(){
+        var ref = createCardNode('menu');
+        immediateUpdate(ref.id, { causeId: node.id, title: (node.title || '') + 'へのメニュー' });
+        openPanel(ref.id);
+      });
+      menuGroup.appendChild(mkBtn);
+    }
+    body.appendChild(menuGroup);
   }
 
   // repeatable classification labels live directly on the injury page (no sub-pages)
@@ -3267,7 +3321,7 @@ function renderShortcutSections(wrap){
 }
 
 function renderListView(){
-  if(mainTab === 'memo' || mainTab === 'knowledge'){ renderCardList(mainTab); return; }
+  if(mainTab === 'memo' || mainTab === 'knowledge' || mainTab === 'menu'){ renderCardList(mainTab); return; }
   var cv = $('#card-view'); if(cv) cv.hidden = true;
   var lv = $('#list-view'); if(lv) lv.hidden = false;
   if(searchQuery || searchTagFilter.length){ renderSearchResults(); return; }
@@ -3736,6 +3790,8 @@ function createCardNode(kind){
     var t = new Date(); var p2 = function(x){ return (x<10?'0':'')+x; };
     data = { parentId:null, kind:'memo', type:'learningMemo', title:'', note:'', media:[], relatedIds:[], tags:[], createdAt:Date.now(),
       learnedAt: t.getFullYear() + '-' + p2(t.getMonth()+1) + '-' + p2(t.getDate()), learnedFrom:'', place:'' };
+  } else if(kind === 'menu') {
+    data = { parentId:null, kind:'menu', type:'menu', title:'', note:'', media:[], relatedIds:[], tags:[], createdAt:Date.now(), causeId:null, steps:[] };
   } else {
     data = { parentId:null, kind:'knowledge', type:'kbOther', title:'', note:'', media:[], relatedIds:[], tags:[], createdAt:Date.now() };
   }
@@ -3746,15 +3802,23 @@ function createCardNode(kind){
 }
 function buildCardRow(n){
   var isMemo = n.kind === 'memo';
+  var isMenuRow = n.kind === 'menu';
   var row = el('div','list-row');
-  row.style.setProperty('--type-color', 'var(' + (isMemo ? '--accent-memo' : '--accent-kb') + ')');
+  row.style.setProperty('--type-color', 'var(' + (isMenuRow ? '--accent-cause' : isMemo ? '--accent-memo' : '--accent-kb') + ')');
   var col = el('div','list-row-main');
   var titleRow = el('div','list-row-title-row');
   var badge = el('span','kind-badge ' + (isMemo ? 'kb-memo' : 'kb-knowledge'));
-  badge.textContent = isMemo ? 'メモ' : ((TYPE_META[n.type]||TYPE_META.kbOther).label);
+  badge.textContent = isMenuRow ? 'メニュー' : isMemo ? 'メモ' : ((TYPE_META[n.type]||TYPE_META.kbOther).label);
   var t = el('span','list-row-title'); t.textContent = n.title || '(無題)';
   titleRow.appendChild(badge); titleRow.appendChild(t);
   col.appendChild(titleRow);
+  if(isMenuRow){
+    var causeNode = n.causeId ? nodesById[n.causeId] : null;
+    var stepCount = (n.steps || []).filter(function(s){ return s.k === 'item'; }).length;
+    var menuBits = [causeNode ? ('原因：' + (causeNode.title || '(無題)')) : '原因：未設定', '練習法' + stepCount + '件'].filter(Boolean);
+    var ml2 = el('div','card-meta-line'); ml2.textContent = menuBits.join(' ・ ');
+    col.appendChild(ml2);
+  }
   if(isMemo){
     var metaBits = [n.learnedAt || '', n.learnedFrom ? (n.learnedFrom + ' から') : '', n.place || ''].filter(Boolean);
     if(metaBits.length){
@@ -3790,15 +3854,16 @@ function renderCardList(kind){
   var lv = $('#list-view'); if(lv) lv.hidden = true;
   var cv = $('#card-view'); if(cv) cv.hidden = false;
   var isMemo = kind === 'memo';
+  var isMenu = kind === 'menu';
   var head = $('#card-head'); head.innerHTML = '';
   var all = nodesOfKind(kind);
   var headRow = el('div','card-head-row');
-  var ttl = el('span','card-head-title'); ttl.textContent = isMemo ? '学びメモ' : '基礎情報';
+  var ttl = el('span','card-head-title'); ttl.textContent = isMemo ? '学びメモ' : isMenu ? 'メニュー表' : '基礎情報';
   var cnt = el('span','card-head-count'); cnt.textContent = all.length + '件';
   headRow.appendChild(ttl); headRow.appendChild(cnt);
   if(editMode){
     var addBtn = el('button','card-add-btn'); addBtn.type = 'button';
-    addBtn.textContent = isMemo ? '＋ メモを追加' : '＋ 基礎を追加';
+    addBtn.textContent = isMemo ? '＋ メモを追加' : isMenu ? '＋ メニューを追加' : '＋ 基礎を追加';
     addBtn.addEventListener('click', function(){
       var ref = createCardNode(kind);
       renderCardList(kind);
@@ -3845,7 +3910,7 @@ function renderCardList(kind){
     });
   if(!results.length){
     var e = el('div','list-empty-hint');
-    e.textContent = all.length ? '一致する項目がありません。' : (isMemo ? 'まだ学びメモがありません。チャットで投げてもらえればカード化します。' : 'まだ基礎情報がありません。');
+    e.textContent = all.length ? '一致する項目がありません。' : (isMemo ? 'まだ学びメモがありません。チャットで投げてもらえればカード化します。' : isMenu ? 'まだメニューがありません。原因の項目ページか、ここから作れます。' : 'まだ基礎情報がありません。');
     itemsWrap.appendChild(e);
     return;
   }
@@ -3854,6 +3919,7 @@ function renderCardList(kind){
 
 /* ===================== v5: link map (radial SVG) ===================== */
 function kindColorVar(n){
+  if(n.kind === 'menu') return '--accent-cause';
   if(n.kind === 'memo') return '--accent-memo';
   if(n.kind === 'knowledge') return '--accent-kb';
   return (typeMetaOf(n) || TYPE_META.note).cssVar;
@@ -3914,14 +3980,185 @@ function buildLinkMapGroup(node){
   return group;
 }
 
+
+/* ===================== v6.9: menu builder (原因 -> 練習法メニュー) ===================== */
+function openNodePicker(headTitle, filterFn, onPick){
+  var modal = $('#picker-modal');
+  var list = $('#picker-list');
+  var searchInput = $('#picker-search');
+  searchInput.value = '';
+  searchInput.placeholder = headTitle ? (headTitle + 'を検索') : 'ノードを検索';
+  function render(q){
+    list.innerHTML = '';
+    var items = Object.keys(nodesById)
+      .map(function(id){ return nodesById[id]; })
+      .filter(filterFn)
+      .filter(function(n){ return !q || (n.title||'').toLowerCase().indexOf(q.toLowerCase()) !== -1; })
+      .sort(function(a, b){ return (a.title||'').localeCompare(b.title||'', 'ja'); });
+    items.forEach(function(n){
+      var meta = typeMetaOfSafe(n);
+      var item = el('div','picker-item');
+      var t = el('div','pi-title'); t.textContent = n.title || '(無題)';
+      var mtext = el('div','pi-meta');
+      mtext.textContent = meta.label + ' ・ ' + (n.kind === 'content' ? fullBreadcrumb(n) : meta.label);
+      mtext.style.color = cssColor(meta.cssVar);
+      item.appendChild(t); item.appendChild(mtext);
+      item.addEventListener('click', function(){
+        modal.classList.remove('show');
+        onPick(n.id);
+      });
+      list.appendChild(item);
+    });
+    if(!items.length){
+      var empty = el('div'); empty.style.cssText = 'padding:20px;text-align:center;color:var(--ink-soft);font-size:13px;';
+      empty.textContent = '該当するノードがありません';
+      list.appendChild(empty);
+    }
+  }
+  render('');
+  searchInput.oninput = function(){ render(searchInput.value); };
+  modal.classList.add('show');
+}
+
+function buildMenuGroup(node){
+  var group = el('div','field-group');
+  group.appendChild(labelEl('原因とメニューの構成'));
+  function saveSteps(steps){
+    immediateUpdate(node.id, { steps: steps });
+    renderPanelContent(nodesById[node.id]);
+    renderListView();
+  }
+  function saveCause(cid){
+    immediateUpdate(node.id, { causeId: cid });
+    renderPanelContent(nodesById[node.id]);
+    renderListView();
+  }
+  // cause row
+  var cause = node.causeId ? nodesById[node.causeId] : null;
+  var causeRow = el('div','menu-cause-row');
+  var causeLbl = el('span','menu-cause-label'); causeLbl.textContent = '原因';
+  causeRow.appendChild(causeLbl);
+  if(cause){
+    var chip = el('button','menu-cause-chip'); chip.type = 'button';
+    chip.textContent = cause.title || '(無題)';
+    chip.addEventListener('click', function(){ openPanel(cause.id); });
+    causeRow.appendChild(chip);
+    if(editMode){
+      var chBtn = el('button','menu-mini-btn'); chBtn.type = 'button'; chBtn.textContent = '変更';
+      chBtn.addEventListener('click', function(){
+        openNodePicker('原因（競技動作）を選ぶ', function(n){ return n.kind === 'content' && MOVEMENT_TYPES.indexOf(n.type) !== -1; }, saveCause);
+      });
+      causeRow.appendChild(chBtn);
+      var rmBtn = el('button','menu-mini-btn'); rmBtn.type = 'button'; rmBtn.textContent = '外す';
+      rmBtn.addEventListener('click', function(){ saveCause(null); });
+      causeRow.appendChild(rmBtn);
+    }
+  } else {
+    var none = el('span','menu-cause-none'); none.textContent = '未設定';
+    causeRow.appendChild(none);
+    if(editMode){
+      var setBtn = el('button','menu-mini-btn'); setBtn.type = 'button'; setBtn.textContent = '＋ 原因を選ぶ';
+      setBtn.addEventListener('click', function(){
+        openNodePicker('原因（競技動作）を選ぶ', function(n){ return n.kind === 'content' && MOVEMENT_TYPES.indexOf(n.type) !== -1; }, saveCause);
+      });
+      causeRow.appendChild(setBtn);
+    }
+  }
+  group.appendChild(causeRow);
+
+  // steps
+  var steps = Array.isArray(node.steps) ? node.steps : [];
+  var list = el('div','menu-steps');
+  var itemIdx = 0;
+  steps.forEach(function(st, i){
+    if(st.k === 'stage'){
+      var srow = el('div','menu-stage-row');
+      var slbl = el('span','menu-stage-label'); slbl.textContent = st.label || '段階';
+      srow.appendChild(slbl);
+      if(editMode){
+        var sup = el('button','menu-mini-btn'); sup.type = 'button'; sup.textContent = '↑';
+        sup.addEventListener('click', function(){ if(i > 0){ var s2 = steps.slice(); var t = s2[i-1]; s2[i-1] = s2[i]; s2[i] = t; saveSteps(s2); } });
+        var sdn = el('button','menu-mini-btn'); sdn.type = 'button'; sdn.textContent = '↓';
+        sdn.addEventListener('click', function(){ if(i < steps.length - 1){ var s2 = steps.slice(); var t = s2[i+1]; s2[i+1] = s2[i]; s2[i] = t; saveSteps(s2); } });
+        var srm = el('button','menu-mini-btn'); srm.type = 'button'; srm.textContent = '✕';
+        srm.addEventListener('click', function(){ var s2 = steps.slice(); s2.splice(i, 1); saveSteps(s2); });
+        srow.appendChild(sup); srow.appendChild(sdn); srow.appendChild(srm);
+      }
+      list.appendChild(srow);
+      return;
+    }
+    itemIdx++;
+    var target = st.id ? nodesById[st.id] : null;
+    var row = el('div','menu-step-row');
+    var idx = el('span','menu-step-idx'); idx.textContent = itemIdx;
+    row.appendChild(idx);
+    var main = el('div','menu-step-main');
+    var tt = el('div','menu-step-title'); tt.textContent = target ? (target.title || '(無題)') : '(削除された項目)';
+    if(target) tt.addEventListener('click', function(){ openPanel(target.id); });
+    main.appendChild(tt);
+    if(editMode){
+      var noteIn = el('input'); noteIn.type = 'text'; noteIn.className = 'menu-step-note-input';
+      noteIn.value = st.note || ''; noteIn.placeholder = 'ひとこと（回数・狙いなど）';
+      noteIn.addEventListener('change', function(){
+        var s2 = steps.slice(); s2[i] = { k:'item', id: st.id, note: noteIn.value }; saveSteps(s2);
+      });
+      main.appendChild(noteIn);
+    } else if(st.note){
+      var nt = el('div','menu-step-note'); nt.textContent = st.note;
+      main.appendChild(nt);
+    }
+    row.appendChild(main);
+    if(editMode){
+      var up = el('button','menu-mini-btn'); up.type = 'button'; up.textContent = '↑';
+      up.addEventListener('click', function(){ if(i > 0){ var s2 = steps.slice(); var t = s2[i-1]; s2[i-1] = s2[i]; s2[i] = t; saveSteps(s2); } });
+      var dn = el('button','menu-mini-btn'); dn.type = 'button'; dn.textContent = '↓';
+      dn.addEventListener('click', function(){ if(i < steps.length - 1){ var s2 = steps.slice(); var t = s2[i+1]; s2[i+1] = s2[i]; s2[i] = t; saveSteps(s2); } });
+      var rm = el('button','menu-mini-btn'); rm.type = 'button'; rm.textContent = '✕';
+      rm.addEventListener('click', function(){ var s2 = steps.slice(); s2.splice(i, 1); saveSteps(s2); });
+      row.appendChild(up); row.appendChild(dn); row.appendChild(rm);
+    }
+    list.appendChild(row);
+  });
+  if(!steps.length){
+    var empty = el('div','menu-empty'); empty.textContent = 'まだ練習法が入っていません。';
+    list.appendChild(empty);
+  }
+  group.appendChild(list);
+
+  if(editMode){
+    var btnRow = el('div','menu-add-row');
+    var addItem = el('button','menu-add-btn'); addItem.type = 'button'; addItem.textContent = '＋ 練習法を追加';
+    addItem.addEventListener('click', function(){
+      openNodePicker('練習法を選ぶ', function(n){ return n.kind === 'content' && n.type === 'trainingMethod'; }, function(nid){
+        var s2 = (Array.isArray(node.steps) ? node.steps : []).slice();
+        s2.push({ k:'item', id: nid, note: '' });
+        saveSteps(s2);
+      });
+    });
+    var addStage = el('button','menu-add-btn'); addStage.type = 'button'; addStage.textContent = '＋ 段階を追加';
+    addStage.addEventListener('click', function(){
+      inlinePrompt('段階の名前', '段階', function(v){
+        if(v === null || v === undefined) return;
+        var s2 = (Array.isArray(node.steps) ? node.steps : []).slice();
+        s2.push({ k:'stage', label: v || '段階' });
+        saveSteps(s2);
+      });
+    });
+    btnRow.appendChild(addItem); btnRow.appendChild(addStage);
+    group.appendChild(btnRow);
+  }
+  return group;
+}
+
 /* ===================== v5: card detail panel (memo / knowledge) ===================== */
 function renderCardPanel(node){
   var isMemo = node.kind === 'memo';
+  var isMenu = node.kind === 'menu';
   var typeSel = $('#p-type'), catLabel = $('#p-cat-label');
   typeSel.style.display = 'none'; typeSel.disabled = true;
   catLabel.style.display = 'inline-block';
-  catLabel.textContent = isMemo ? '学びメモ' : ('基礎 ・ ' + (TYPE_META[node.type] || TYPE_META.kbOther).label);
-  catLabel.style.color = cssColor(isMemo ? '--accent-memo' : '--accent-kb');
+  catLabel.textContent = isMemo ? '学びメモ' : isMenu ? 'メニュー表' : ('基礎 ・ ' + (TYPE_META[node.type] || TYPE_META.kbOther).label);
+  catLabel.style.color = cssColor(isMemo ? '--accent-memo' : isMenu ? '--accent-cause' : '--accent-kb');
 
   var body = $('#p-body');
   body.innerHTML = '';
@@ -3952,8 +4189,13 @@ function renderCardPanel(node){
   pinRow.appendChild(pinBtn);
   body.appendChild(pinRow);
 
+  // menu: cause + steps builder
+  if(isMenu){
+    body.appendChild(buildMenuGroup(node));
+  }
+
   // knowledge: type selector
-  if(!isMemo){
+  if(node.kind === 'knowledge'){
     var tg = el('div','field-group');
     tg.appendChild(labelEl('種別'));
     var sel = el('select','type-select');
