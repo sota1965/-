@@ -1266,6 +1266,8 @@ var currentView = 'list';
 var mainTab = 'atlas';
 try{ var savedMainTab = localStorage.getItem('ema_main_tab'); if(savedMainTab === 'memo' || savedMainTab === 'knowledge' || savedMainTab === 'menu') mainTab = savedMainTab; }catch(e){}
 var cardTagFilter = { memo: [], knowledge: [], menu: [] };
+var cardTagListOpen = { memo: false, knowledge: false, menu: false };
+var cardTagQuery = { memo: '', knowledge: '', menu: '' };
 var KB_TYPES = ['kbDisease','kbAnatomy','kbPhysiology','kbTest','kbOther'];
 var pan = { x: 0, y: 0 };
 var zoom = 1;
@@ -3877,20 +3879,66 @@ function renderCardList(kind){
   all.forEach(function(n){ (n.tags||[]).forEach(function(t){ counts[t] = (counts[t]||0) + 1; }); });
   var tagList = Object.keys(counts).sort(function(a, b){ if(counts[b] !== counts[a]) return counts[b] - counts[a]; return a.localeCompare(b, 'ja'); });
   if(tagList.length){
-    var tagRow = el('div','card-tag-row');
-    tagList.forEach(function(tg){
-      var active = cardTagFilter[kind].indexOf(tg) !== -1;
-      var chip = el('span','chip' + (active ? ' active' : ''));
-      chip.textContent = '#' + tg + '（' + counts[tg] + '）';
-      chip.addEventListener('click', function(t2){ return function(){
-        var arr = cardTagFilter[kind];
-        var ix = arr.indexOf(t2);
-        if(ix === -1) arr.push(t2); else arr.splice(ix, 1);
-        renderCardList(kind);
-      }; }(tg));
-      tagRow.appendChild(chip);
+    var tagToggleRow = el('div','card-tag-row');
+    var tagToggle = el('button','chip'); tagToggle.type = 'button';
+    tagToggle.textContent = cardTagListOpen[kind]
+      ? '✕ タグ一覧を閉じる'
+      : ('タグ一覧（全' + tagList.length + '件）を開く' + (cardTagFilter[kind].length ? '・選択中' + cardTagFilter[kind].length + '件' : ''));
+    tagToggle.addEventListener('click', function(){
+      cardTagListOpen[kind] = !cardTagListOpen[kind];
+      renderCardList(kind);
     });
-    head.appendChild(tagRow);
+    tagToggleRow.appendChild(tagToggle);
+    // selected tags stay visible even when the list is collapsed
+    if(!cardTagListOpen[kind]){
+      cardTagFilter[kind].forEach(function(tg){
+        var chip = el('span','chip active');
+        chip.textContent = '#' + tg + '（' + (counts[tg] || 0) + '） ✕';
+        chip.addEventListener('click', function(t2){ return function(){
+          var arr = cardTagFilter[kind];
+          var ix = arr.indexOf(t2);
+          if(ix !== -1) arr.splice(ix, 1);
+          renderCardList(kind);
+        }; }(tg));
+        tagToggleRow.appendChild(chip);
+      });
+    }
+    head.appendChild(tagToggleRow);
+    if(cardTagListOpen[kind]){
+      var tagSearch = el('input','tag-input'); tagSearch.type = 'text';
+      tagSearch.placeholder = 'タグを検索';
+      tagSearch.value = cardTagQuery[kind];
+      tagSearch.style.marginTop = '8px';
+      tagSearch.addEventListener('input', function(){
+        cardTagQuery[kind] = tagSearch.value;
+        var pos = tagSearch.selectionStart;
+        renderCardList(kind);
+        var again = head.querySelector('.tag-input');
+        if(again){ again.focus(); try{ again.setSelectionRange(pos, pos); }catch(e){} }
+      });
+      head.appendChild(tagSearch);
+      var q = cardTagQuery[kind].trim().toLowerCase();
+      var shownTags = q ? tagList.filter(function(tg){ return tg.toLowerCase().indexOf(q) !== -1; }) : tagList;
+      var tagRow = el('div','card-tag-row');
+      shownTags.forEach(function(tg){
+        var active = cardTagFilter[kind].indexOf(tg) !== -1;
+        var chip = el('span','chip' + (active ? ' active' : ''));
+        chip.textContent = '#' + tg + '（' + counts[tg] + '）';
+        chip.addEventListener('click', function(t2){ return function(){
+          var arr = cardTagFilter[kind];
+          var ix = arr.indexOf(t2);
+          if(ix === -1) arr.push(t2); else arr.splice(ix, 1);
+          renderCardList(kind);
+        }; }(tg));
+        tagRow.appendChild(chip);
+      });
+      if(!shownTags.length){
+        var noTag = el('span','list-empty-hint');
+        noTag.textContent = '一致するタグがありません。';
+        tagRow.appendChild(noTag);
+      }
+      head.appendChild(tagRow);
+    }
   }
   var itemsWrap = $('#card-items'); itemsWrap.innerHTML = '';
   var results = all
