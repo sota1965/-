@@ -2236,7 +2236,12 @@ function bindCanvasGestures(){
 }
 
 /* ===================== detail panel (shared by map & list) ===================== */
+var panelHistory = [];
 function openPanel(id){
+  if(selectedId && selectedId !== id && $('#detail-panel').classList.contains('open')){
+    panelHistory.push(selectedId);
+    if(panelHistory.length > 20) panelHistory.shift();
+  }
   selectedId = id;
   var ndOpen = nodesById[id];
   if(ndOpen){
@@ -2251,6 +2256,16 @@ function openPanel(id){
 }
 function closePanel(){
   if(selectedId) flushPendingWrites(selectedId);
+  var prev = null;
+  while(panelHistory.length){
+    var cand = panelHistory.pop();
+    if(nodesById[cand] && cand !== selectedId){ prev = cand; break; }
+  }
+  if(prev){
+    selectedId = null;
+    openPanel(prev);
+    return;
+  }
   selectedId = null;
   $('#detail-panel').classList.remove('open');
   $('#backdrop').classList.remove('show');
