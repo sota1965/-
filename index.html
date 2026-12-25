@@ -967,6 +967,16 @@ button{font-family:inherit;}
 #search-view #search-input{flex:1;min-width:0;padding:13px 14px;font-size:17px;border-radius:12px;}
 #search-clear{flex:0 0 auto;border:1px solid var(--line);background:var(--card-bg);color:var(--ink-soft);border-radius:12px;padding:0 16px;font-size:15px;font-weight:700;cursor:pointer;}
 .search-guide{font-size:13.5px;color:var(--ink-soft);line-height:1.7;margin:4px 0 14px;}
+/* === v6.17: keyword chips + AND/OR toggle === */
+#search-controls{margin:-4px 0 14px;}
+#search-controls:empty{margin:0;}
+.search-kw-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;}
+.search-kw-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card-bg);color:var(--ink);border-radius:999px;padding:6px 8px 6px 14px;font-size:14px;font-weight:700;}
+.search-kw-chip .chip-x{border:none;background:transparent;color:var(--ink-soft);font-size:13px;cursor:pointer;padding:2px 4px;}
+.search-mode-row{display:flex;gap:2px;background:var(--bg-canvas);border-radius:999px;padding:3px;}
+.search-mode-btn{flex:1;border:0;background:transparent;color:var(--ink-soft);font-size:13.5px;font-weight:800;padding:9px 10px;border-radius:999px;cursor:pointer;}
+.search-mode-btn.active{background:var(--card-bg);color:var(--ink);box-shadow:var(--shadow);}
+.search-mode-btn:disabled{opacity:.45;cursor:default;}
 .search-example-label{font-size:11.5px;font-weight:700;color:var(--ink-soft);margin-bottom:8px;}
 .search-example-row{display:flex;flex-wrap:wrap;gap:8px;}
 .search-example-chip{border:1px solid var(--line);background:var(--card-bg);color:var(--ink);border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer;}
@@ -1027,7 +1037,7 @@ input[type=text],input[type=number],input[type=date],.field-group textarea,.fiel
 {border-radius:2px!important}
 .view-tabs,.view-tab,.filter-pill,.rel-overview-btn,.edit-mode-btn,.list-open-btn,
 .list-agg-close,.mini-tag,.cat-label,.chip,.chip-add,.mc-pill,.tag-input,.toast,
-#main-tabs,.main-tab,#page-tabs,.page-tab,.search-example-chip,.kind-badge,.card-add-btn
+#main-tabs,.main-tab,#page-tabs,.page-tab,.search-example-chip,.search-kw-chip,.search-mode-row,.search-mode-btn,.kind-badge,.card-add-btn
 {border-radius:2px!important}
 #detail-panel{border-radius:0!important}
 .node-card,#legend,.rel-overview-box,.tp-box,.picker-box,.diag-box,#detail-panel,.toast,
@@ -1082,6 +1092,7 @@ input[type=text],input[type=number],input[type=date],.field-group textarea,.fiel
       <input id="search-input" type="search" placeholder="キーワード・悩みで検索（例：肩が痛い）">
       <button id="search-clear" type="button">クリア</button>
     </div>
+    <div id="search-controls"></div>
     <div id="search-crumbs"></div>
     <div class="list-items" id="search-items"></div>
   </div>
@@ -1208,7 +1219,7 @@ var IN_IFRAME = (function(){
 })();
 
 /* ===================== constants ===================== */
-var APP_VERSION = 'v6.16';
+var APP_VERSION = 'v6.17';
 var TYPE_META = {
   movementGood:  { label:'良い動作',   cssVar:'--accent-movement-good' },
   movementError: { label:'動作エラー', cssVar:'--accent-movement-error' },
@@ -1320,6 +1331,7 @@ var collapsed = new Set();
 var selectedId = null;
 var categoryFilter = 'all';
 var searchQuery = '';
+var searchMode = 'and'; /* 'and' = すべて含む / 'or' = どれか含む (v6.17) */
 var currentPage = 'browse';
 var currentView = 'list';
 var mainTab = 'atlas';
@@ -2256,19 +2268,25 @@ function isSearchableNode(node){
   return node.kind === 'content' && node.parentId !== null;
 }
 /* match one node against the parsed query.
-   Returns null, or { exact, score, matchedTerms, synMatched } where
-   exact=true means every keyword hit as typed (no synonym needed). */
-function matchNodeSearch(node, parsed){
+   mode 'and': every keyword must hit. mode 'or': any keyword may hit.
+   Returns null, or { exact, score, hitCount, matchedTerms, synMatched }.
+   exact section definition (v6.17):
+     AND — every keyword hit as typed (no synonym needed).
+     OR  — at least one matched keyword hit as typed; a node goes to
+           「ゆれあり」only when every matched keyword hit via synonym. */
+function matchNodeSearch(node, parsed, mode){
   var title = normalizeSearchText(node.title || '');
   var tags = normalizeSearchText((node.tags || []).join(' '));
   var body = normalizeSearchText(nodeBodyFields(node).join(' '));
-  var exact = true, score = 0, matchedTerms = [], synMatched = [];
+  var score = 0, matchedTerms = [], synMatched = [];
+  var hitCount = 0, exactHitCount = 0, synOnlyCount = 0;
   for(var i = 0; i < parsed.length; i++){
     var kw = parsed[i];
     var inTitle = title.indexOf(kw.input) !== -1;
     var inTags = tags.indexOf(kw.input) !== -1;
     var inBody = body.indexOf(kw.input) !== -1;
     if(inTitle || inTags || inBody){
+      hitCount++; exactHitCount++;
       if(inTitle) score += 1000;
       if(inTags) score += 100;
       if(inBody) score += 10;
@@ -2290,17 +2308,19 @@ function matchNodeSearch(node, parsed){
         if(synMatched.indexOf(term) === -1) synMatched.push(term);
       }
     }
-    if(!synHit) return null;
-    exact = false;
+    if(synHit){ hitCount++; synOnlyCount++; }
+    else if(mode !== 'or') return null;
   }
+  if(!hitCount) return null;
+  var exact = mode === 'or' ? exactHitCount > 0 : synOnlyCount === 0;
   matchedTerms.sort(function(a, b){ return b.length - a.length; });
-  return { exact: exact, score: score, matchedTerms: matchedTerms, synMatched: synMatched };
+  return { exact: exact, score: score, hitCount: hitCount, matchedTerms: matchedTerms, synMatched: synMatched };
 }
 function matchesSearch(node){
   if(!searchQuery) return true;
   var parsed = parseSearchQuery();
   if(!parsed.length) return true;
-  return matchNodeSearch(node, parsed) !== null;
+  return matchNodeSearch(node, parsed, searchMode) !== null;
 }
 /* append text to parent, wrapping keyword hits in <mark>.
    Built with text nodes only, so node text is never parsed as HTML. */
@@ -3584,11 +3604,14 @@ function renderSearchResults(){
     })
     .map(function(n){
       if(!parsed.length) return { node: n, match: null };
-      var m = matchNodeSearch(n, parsed);
+      var m = matchNodeSearch(n, parsed, searchMode);
       return m ? { node: n, match: m } : null;
     })
     .filter(Boolean)
     .sort(function(a, b){
+      /* OR: more matched keywords first. AND: hitCount is equal for all. */
+      var hd = ((b.match && b.match.hitCount) || 0) - ((a.match && a.match.hitCount) || 0);
+      if(hd) return hd;
       var d = ((b.match && b.match.score) || 0) - ((a.match && a.match.score) || 0);
       if(d) return d;
       return (b.node.createdAt||0)-(a.node.createdAt||0);
@@ -3598,7 +3621,7 @@ function renderSearchResults(){
   var fuzzyEntries = entries.filter(function(e){ return e.match && !e.match.exact; });
 
   hint.textContent = searchQuery
-    ? ('「' + searchQuery + '」の検索結果（完全一致' + exactEntries.length + '件・ゆれあり' + fuzzyEntries.length + '件）')
+    ? ('「' + searchQuery + '」' + (parsed.length >= 2 ? (searchMode === 'or' ? '（どれか含む）' : '（すべて含む）') : '') + 'の検索結果（完全一致' + exactEntries.length + '件・ゆれあり' + fuzzyEntries.length + '件）')
     : ('タグで絞り込み中（' + entries.length + '件・チップの✕で解除できます）');
 
   /* which synonym terms were added to the search */
@@ -4103,15 +4126,64 @@ function renderContentList(leafId){
 
 /* ===================== v6.16: browse / search pages ===================== */
 var SEARCH_EXAMPLES = ['肩が痛い','しゃがめない','股関節内旋','ACL','腰痛','投げるの下半身','ふくらはぎ','反り腰'];
+/* v6.17: keyword chips (✕ removes one word) + AND/OR toggle.
+   Chips come from the parsed query, so sentence decomposition
+   (投げるの下半身 → 投げる / 下半身) shows up as chips too. */
+function renderSearchControls(){
+  var box = $('#search-controls');
+  if(!box) return;
+  box.innerHTML = '';
+  var parsed = searchQuery ? parseSearchQuery() : [];
+  if(!parsed.length) return;
+  var row = el('div','search-kw-row');
+  parsed.forEach(function(kw){
+    var chip = el('span','search-kw-chip');
+    var lbl = el('span');
+    lbl.textContent = /^[a-z]+$/.test(kw.input) ? kw.input.toUpperCase() : kw.input;
+    chip.appendChild(lbl);
+    var x = el('button','chip-x'); x.type = 'button'; x.textContent = '✕';
+    x.setAttribute('aria-label', kw.input + 'を外す');
+    x.addEventListener('click', function(word){
+      return function(){
+        var rest = parseSearchQuery().map(function(k){ return k.input; })
+          .filter(function(w){ return w !== word; });
+        searchQuery = rest.map(function(w){ return /^[a-z]+$/.test(w) ? w.toUpperCase() : w; }).join(' ');
+        var input = $('#search-input');
+        if(input) input.value = searchQuery;
+        renderSearchPage();
+      };
+    }(kw.input));
+    chip.appendChild(x);
+    row.appendChild(chip);
+  });
+  box.appendChild(row);
+  var modeRow = el('div','search-mode-row');
+  [['and','すべて含む（AND）'],['or','どれか含む（OR）']].forEach(function(pair){
+    var btn = el('button','search-mode-btn' + (searchMode === pair[0] ? ' active' : ''));
+    btn.type = 'button';
+    btn.textContent = pair[1];
+    btn.disabled = parsed.length < 2;
+    btn.addEventListener('click', function(m){
+      return function(){
+        if(searchMode === m) return;
+        searchMode = m;
+        renderSearchPage();
+      };
+    }(pair[0]));
+    modeRow.appendChild(btn);
+  });
+  box.appendChild(modeRow);
+}
 function renderSearchPage(){
   var wrap = $('#search-crumbs');
   var itemsWrap = $('#search-items');
   if(!wrap || !itemsWrap) return;
+  renderSearchControls();
   if(searchQuery || searchTagFilter.length){ renderSearchResults(); return; }
   wrap.innerHTML = '';
   itemsWrap.innerHTML = '';
   var guide = el('div','search-guide');
-  guide.textContent = 'タイトル・本文・タグを横断して探せます。「肩が痛い」「しゃがめない」のような悩みの言葉でもOKで、類義語・表記ゆれで当たったものは「ゆれあり」に分けて出ます。スペース区切りで絞り込みもできます。';
+  guide.textContent = 'タイトル・本文・タグを横断して探せます。「肩が痛い」「しゃがめない」のような悩みの言葉でもOKで、類義語・表記ゆれで当たったものは「ゆれあり」に分けて出ます。スペース区切りで複数ワード検索もでき、「すべて含む／どれか含む」を切り替えられます。';
   itemsWrap.appendChild(guide);
   var lbl = el('div','search-example-label');
   lbl.textContent = '検索例（タップで検索）';
@@ -4171,6 +4243,7 @@ function bindUI(){
     var input = $('#search-input');
     if(input) input.value = '';
     searchQuery = '';
+    searchMode = 'and';
     searchBucketFilter = '';
     searchTagFilter = [];
     renderSearchPage();
