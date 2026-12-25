@@ -507,6 +507,21 @@ button{font-family:inherit;}
   color:var(--ink-soft);font-size:13px;
   padding:16px 4px;line-height:1.7;
 }
+/* === v6.15: search sections (exact / synonym) === */
+.list-search-expand{
+  font-size:11.5px;color:var(--ink-soft);
+  margin:-6px 0 12px;line-height:1.6;word-break:break-word;
+}
+.list-search-section{
+  font-size:13px;font-weight:700;color:var(--ink);
+  margin:18px 0 8px;padding-bottom:5px;
+  border-bottom:1px solid var(--line, rgba(0,0,0,.12));
+}
+.list-search-section:first-child{margin-top:2px;}
+.list-row-syn{
+  font-size:10.5px;color:var(--ink-soft);
+  margin-top:2px;word-break:break-word;
+}
 /* === v6.14: search snippet === */
 .list-row-snippet{
   font-size:12px;color:var(--ink-soft);line-height:1.55;
@@ -1170,7 +1185,7 @@ var IN_IFRAME = (function(){
 })();
 
 /* ===================== constants ===================== */
-var APP_VERSION = 'v6.14';
+var APP_VERSION = 'v6.15';
 var TYPE_META = {
   movementGood:  { label:'良い動作',   cssVar:'--accent-movement-good' },
   movementError: { label:'動作エラー', cssVar:'--accent-movement-error' },
@@ -2030,8 +2045,184 @@ var SEARCH_BODY_FIELDS = [
   'diseasePattern','diseaseRedFlags','diseaseAcuNote','diseaseSource',
   'learnedFrom','place'
 ];
+/* === v6.15: synonym / notation-variant search ===
+   Dictionary groups are grounded in the actual vocabulary of the data
+   (titles, tags, body text). A keyword that belongs to a group also
+   matches the other words in the group; those hits go to the
+   「ゆれあり」section, below exact hits. */
+var SEARCH_SYNONYM_GROUPS = [
+  /* 症状・悩み */
+  ['肩が痛い','肩痛','肩関節痛','インピンジメント','腱板','五十肩','肩関節周囲炎'],
+  ['回旋筋腱板','ローテーターカフ','腱板'],
+  ['腰痛','腰が痛い','ぎっくり腰','腰部痛'],
+  ['膝痛','膝が痛い','膝前面痛','ランナー膝','ジャンパー膝'],
+  ['しゃがめない','しゃがみ込み','深くしゃがむ','しゃがむ','しゃがみ'],
+  ['反り腰','腰椎前弯','骨盤前傾'],
+  ['猫背','円背','胸椎後弯','巻き肩','ストレートネック','頭部前方'],
+  ['骨盤後傾','スウェイバック','swayback'],
+  ['扁平足','アーチ低下','回内足','過回内','土踏まず','アーチ'],
+  ['捻挫','足関節捻挫','足首不安定性'],
+  ['肉離れ','筋挫傷','ハムストリングス損傷'],
+  ['肘痛','野球肘','内側側副靱帯','肘内側'],
+  ['テニス肘','ゴルフ肘','肘外側'],
+  ['肩こり','首こり','僧帽筋'],
+  ['頭痛','片頭痛'],
+  ['椎間板ヘルニア','ヘルニア','椎間板'],
+  ['坐骨神経痛','坐骨神経','梨状筋症候群'],
+  ['腰椎分離症','分離症','すべり症'],
+  ['脊柱管狭窄症','狭窄症'],
+  ['股関節痛','鼠径部','グロインペイン'],
+  ['腱鞘炎','ばね指','手根管'],
+  ['アキレス腱','アキレス腱炎'],
+  ['足底腱膜','足底筋膜炎','足裏'],
+  ['ニーイン','膝外反'],
+  ['疼痛','痛み','痛い'],
+  ['しびれ','痺れ'],
+  ['関節唇','slap','labrum'],
+  /* 動作・競技 */
+  ['投げる','投げられない','投球','ピッチング','スローイング'],
+  ['打つ','打てない','バッティング','スイング'],
+  ['走る','走れない','ランニング','スプリント','ランナー'],
+  ['切り返し','アジリティ','減速','方向転換'],
+  ['ジャンプ','跳躍','プライオメトリクス','プライオ','ホップ'],
+  ['着地','ランディング','接地'],
+  ['ヒップヒンジ','ヒンジ動作','お尻を引く'],
+  ['プッシュアップ','腕立て伏せ'],
+  ['開き','肩の開き','腰の開き'],
+  ['飛距離','打球速度','ヘッドスピード','バットスピード'],
+  ['投手','ピッチャー'],
+  /* 部位・機能 */
+  ['股関節内旋','内旋不足'],
+  ['胸郭','胸椎'],
+  ['胸椎伸展','胸郭伸展'],
+  ['胸椎回旋','胸郭回旋'],
+  ['腹圧','腹横筋','体幹安定'],
+  ['腹筋','腹直筋','腹斜筋','腹横筋'],
+  ['脇腹','腹斜筋'],
+  ['肩甲骨','肩甲胸郭関節','肩甲帯'],
+  ['肩関節','肩甲上腕関節'],
+  ['足首','足関節'],
+  ['ふくらはぎ','下腿三頭筋','腓腹筋','ヒラメ筋'],
+  ['お尻','殿筋','大殿筋','中殿筋','小殿筋','臀筋'],
+  ['もも裏','ハムストリングス','半腱様筋','半膜様筋','大腿二頭筋'],
+  ['内もも','内転筋','大内転筋'],
+  ['腸腰筋','大腰筋','腸骨筋'],
+  ['大腿四頭筋','内側広筋','外側広筋','大腿直筋'],
+  ['肋骨','リブフレア','肋骨開き'],
+  ['かかと','踵','踵骨'],
+  ['足指','足趾'],
+  ['片脚','片足'],
+  ['軸足','軸脚'],
+  ['下半身','下肢'],
+  ['上半身','上肢'],
+  ['首','頸部'],
+  ['頸椎','頚椎'],
+  ['手首','手関節'],
+  ['膝','膝関節'],
+  ['柔軟性','柔軟','モビリティ','可動性'],
+  ['安定性','スタビリティ'],
+  ['筋力','最大筋力','筋力低下'],
+  ['緊張','筋緊張','過緊張','硬さ'],
+  ['並進','並進運動','体重移動','重心移動'],
+  ['分離','セパレーション','捻転差'],
+  ['地面反力','床反力'],
+  ['仰臥位','仰向け'],
+  ['腹臥位','うつ伏せ','うつぶせ'],
+  ['四つ這い','四つん這い'],
+  ['ハーフニーリング','片膝立ち','ニーリング'],
+  /* 表記ゆれ・その他 */
+  ['acl','前十字靱帯','前十字'],
+  ['rom','可動域','関節可動域'],
+  ['mmt','徒手筋力検査','筋力検査'],
+  ['靱帯','靭帯'],
+  ['ストレッチ','ストレッチング'],
+  ['経穴','ツボ','兪穴'],
+  ['鍼灸','刺鍼','はり'],
+  ['お灸','灸','温灸','透熱灸'],
+  ['マッサージ','あん摩','指圧'],
+  ['リハビリ','復帰','競技復帰'],
+  ['産後','妊婦','妊娠'],
+  ['成長期','高校生','育成年代'],
+  ['エコー','超音波'],
+  ['レントゲン','x線'],
+  ['筋膜リリース','フォームローラー','マッサージボール']
+];
+var SEARCH_SYNONYM_MAP = (function(){
+  var map = {};
+  SEARCH_SYNONYM_GROUPS.forEach(function(group){
+    group.forEach(function(term){
+      var key = term.toLowerCase();
+      if(!map[key]) map[key] = [];
+      group.forEach(function(other){
+        var o = other.toLowerCase();
+        if(o !== key && map[key].indexOf(o) === -1) map[key].push(o);
+      });
+    });
+  });
+  return map;
+})();
+/* lower-case + full-width alphanumerics to half-width */
+function normalizeSearchText(t){
+  return String(t || '').toLowerCase().replace(/[！-～]/g, function(c){
+    return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+  }).replace(/　/g, ' ');
+}
+/* question-like suffixes stripped from a token before searching */
+var SEARCH_STRIP_SUFFIXES = [
+  'のやり方','やり方','使い方','方法','仕方','のコツ','コツ',
+  'どうすればいい','どうすれば','どうしたらいい','どうしたら','どうする','どうやる',
+  'できない','できなくて','できなく','したい','について','とは',
+  '改善方法','治し方','対処法','対策','のとき','とき','場合','改善','解消'
+];
+function stripSearchSuffix(token){
+  var t = token.replace(/^[、。？?！!・]+|[、。？?！!・]+$/g, '');
+  var changed = true;
+  while(changed){
+    changed = false;
+    for(var i = 0; i < SEARCH_STRIP_SUFFIXES.length; i++){
+      var suf = SEARCH_STRIP_SUFFIXES[i];
+      if(t.length > suf.length && t.slice(-suf.length) === suf){
+        t = t.slice(0, -suf.length);
+        changed = true;
+        break;
+      }
+    }
+    if(!changed && t.length >= 3 && /[はがをにへでとのも]$/.test(t) && !SEARCH_SYNONYM_MAP[t]){
+      t = t.slice(0, -1);
+      changed = true;
+    }
+  }
+  return t;
+}
+/* parse the query into keyword objects:
+   { input, syn: [synonym terms] } — AND across keywords.
+   A sentence-like token (投げるの下半身) is split on particles when
+   the whole token is not a dictionary word. */
+var _searchParseCache = { q: null, parsed: [] };
+function parseSearchQuery(){
+  if(_searchParseCache.q === searchQuery) return _searchParseCache.parsed;
+  var parsed = [];
+  var seen = {};
+  function pushKeyword(word){
+    if(!word || seen[word]) return;
+    seen[word] = true;
+    parsed.push({ input: word, syn: (SEARCH_SYNONYM_MAP[word] || []).slice() });
+  }
+  normalizeSearchText(searchQuery).split(/\s+/).filter(Boolean).forEach(function(raw){
+    var token = stripSearchSuffix(raw);
+    if(!token) return;
+    if(SEARCH_SYNONYM_MAP[token] || token.length <= 2){ pushKeyword(token); return; }
+    var parts = token.split(/[ののがはをにへでと]/).map(stripSearchSuffix).filter(function(x){
+      return x.length >= 2 || '肩腰膝肘首股足手腕指胸腹背頭'.indexOf(x) !== -1;
+    });
+    if(parts.length >= 2){ parts.forEach(pushKeyword); return; }
+    pushKeyword(token);
+  });
+  _searchParseCache = { q: searchQuery, parsed: parsed };
+  return parsed;
+}
 function searchKeywords(){
-  return searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
+  return parseSearchQuery().map(function(k){ return k.input; });
 }
 function nodeBodyFields(node){
   return SEARCH_BODY_FIELDS.map(function(f){ return node[f] || ''; }).filter(Boolean);
@@ -2040,28 +2231,52 @@ function isSearchableNode(node){
   if(node.kind === 'memo' || node.kind === 'knowledge') return true;
   return node.kind === 'content' && node.parentId !== null;
 }
+/* match one node against the parsed query.
+   Returns null, or { exact, score, matchedTerms, synMatched } where
+   exact=true means every keyword hit as typed (no synonym needed). */
+function matchNodeSearch(node, parsed){
+  var title = normalizeSearchText(node.title || '');
+  var tags = normalizeSearchText((node.tags || []).join(' '));
+  var body = normalizeSearchText(nodeBodyFields(node).join(' '));
+  var exact = true, score = 0, matchedTerms = [], synMatched = [];
+  for(var i = 0; i < parsed.length; i++){
+    var kw = parsed[i];
+    var inTitle = title.indexOf(kw.input) !== -1;
+    var inTags = tags.indexOf(kw.input) !== -1;
+    var inBody = body.indexOf(kw.input) !== -1;
+    if(inTitle || inTags || inBody){
+      if(inTitle) score += 1000;
+      if(inTags) score += 100;
+      if(inBody) score += 10;
+      matchedTerms.push(kw.input);
+      continue;
+    }
+    var synHit = false;
+    for(var j = 0; j < kw.syn.length; j++){
+      var term = kw.syn[j];
+      var sTitle = title.indexOf(term) !== -1;
+      var sTags = tags.indexOf(term) !== -1;
+      var sBody = body.indexOf(term) !== -1;
+      if(sTitle || sTags || sBody){
+        synHit = true;
+        if(sTitle) score += 300;
+        if(sTags) score += 30;
+        if(sBody) score += 3;
+        matchedTerms.push(term);
+        if(synMatched.indexOf(term) === -1) synMatched.push(term);
+      }
+    }
+    if(!synHit) return null;
+    exact = false;
+  }
+  matchedTerms.sort(function(a, b){ return b.length - a.length; });
+  return { exact: exact, score: score, matchedTerms: matchedTerms, synMatched: synMatched };
+}
 function matchesSearch(node){
   if(!searchQuery) return true;
-  var keywords = searchKeywords();
-  if(!keywords.length) return true;
-  var haystack = [node.title || '']
-    .concat(nodeBodyFields(node))
-    .concat([(node.tags || []).join(' ')])
-    .join(' ').toLowerCase();
-  return keywords.every(function(k){ return haystack.indexOf(k) !== -1; });
-}
-/* relevance: title hits > tag hits > body hits */
-function searchScore(node, keywords){
-  var title = (node.title || '').toLowerCase();
-  var tags = (node.tags || []).join(' ').toLowerCase();
-  var body = nodeBodyFields(node).join(' ').toLowerCase();
-  var score = 0;
-  keywords.forEach(function(k){
-    if(title.indexOf(k) !== -1) score += 100;
-    if(tags.indexOf(k) !== -1) score += 10;
-    if(body.indexOf(k) !== -1) score += 1;
-  });
-  return score;
+  var parsed = parseSearchQuery();
+  if(!parsed.length) return true;
+  return matchNodeSearch(node, parsed) !== null;
 }
 /* append text to parent, wrapping keyword hits in <mark>.
    Built with text nodes only, so node text is never parsed as HTML. */
@@ -3327,10 +3542,10 @@ function renderSearchResults(){
 
   var itemsWrap = $('#list-items');
   itemsWrap.innerHTML = '';
-  var keywords = searchKeywords();
-  var results = Object.keys(nodesById)
+  var parsed = searchQuery ? parseSearchQuery() : [];
+  var entries = Object.keys(nodesById)
     .map(function(id){ return nodesById[id]; })
-    .filter(function(n){ return isSearchableNode(n) && matchesSearch(n); })
+    .filter(function(n){ return isSearchableNode(n); })
     .filter(function(n){ return !searchTypeFilter.length || searchTypeFilter.indexOf(n.type) !== -1; })
     .filter(function(n){
       if(!searchBucketFilter) return true;
@@ -3343,24 +3558,48 @@ function renderSearchResults(){
       var tags = n.tags||[];
       return searchTagFilter.every(function(t){ return tags.indexOf(t) !== -1; });
     })
-    .sort(function(a,b){
-      var d = searchScore(b, keywords) - searchScore(a, keywords);
+    .map(function(n){
+      if(!parsed.length) return { node: n, match: null };
+      var m = matchNodeSearch(n, parsed);
+      return m ? { node: n, match: m } : null;
+    })
+    .filter(Boolean)
+    .sort(function(a, b){
+      var d = ((b.match && b.match.score) || 0) - ((a.match && a.match.score) || 0);
       if(d) return d;
-      return (b.createdAt||0)-(a.createdAt||0);
+      return (b.node.createdAt||0)-(a.node.createdAt||0);
     });
 
-  hint.textContent = searchQuery
-    ? ('「' + searchQuery + '」の検索結果（' + results.length + '件）')
-    : ('タグで絞り込み中（' + results.length + '件・チップの✕で解除できます）');
+  var exactEntries = entries.filter(function(e){ return !e.match || e.match.exact; });
+  var fuzzyEntries = entries.filter(function(e){ return e.match && !e.match.exact; });
 
-  if(!results.length){
+  hint.textContent = searchQuery
+    ? ('「' + searchQuery + '」の検索結果（完全一致' + exactEntries.length + '件・ゆれあり' + fuzzyEntries.length + '件）')
+    : ('タグで絞り込み中（' + entries.length + '件・チップの✕で解除できます）');
+
+  /* which synonym terms were added to the search */
+  var expandTerms = [];
+  parsed.forEach(function(kw){
+    kw.syn.forEach(function(t){ if(expandTerms.indexOf(t) === -1) expandTerms.push(t); });
+  });
+  if(expandTerms.length){
+    var expand = el('div','list-search-expand');
+    expand.textContent = '類義語・表記ゆれでも検索: ' + expandTerms.slice(0, 12).map(function(t){
+      return /^[a-z]+$/.test(t) ? t.toUpperCase() : t;
+    }).join('・')
+      + (expandTerms.length > 12 ? ' 他' + (expandTerms.length - 12) + '語' : '');
+    wrap.appendChild(expand);
+  }
+
+  if(!entries.length){
     var e = el('div','list-empty-hint');
     e.textContent = '一致する項目がありません。';
     itemsWrap.appendChild(e);
     return;
   }
-  var SEARCH_RESULT_LIMIT = 200;
-  results.slice(0, SEARCH_RESULT_LIMIT).forEach(function(n){
+  function buildResultRow(entry){
+    var n = entry.node;
+    var terms = entry.match ? entry.match.matchedTerms : [];
     var meta = TYPE_META[n.type]||TYPE_META.note;
     var row = el('div','list-row');
     row.style.setProperty('--type-color','var('+meta.cssVar+')');
@@ -3370,11 +3609,18 @@ function renderSearchResults(){
     var titleRow = el('div','list-row-title-row');
     var tag = el('span','list-row-tag'); tag.textContent = meta.label;
     var t = el('span','list-row-title');
-    appendHighlighted(t, n.title || '(無題)', keywords);
+    appendHighlighted(t, n.title || '(無題)', terms);
     titleRow.appendChild(tag); titleRow.appendChild(t);
     col.appendChild(titleRow);
-    var snippet = buildSearchSnippet(n, keywords);
+    var snippet = buildSearchSnippet(n, terms);
     if(snippet) col.appendChild(snippet);
+    if(entry.match && !entry.match.exact && entry.match.synMatched.length){
+      var synRow = el('div','list-row-syn');
+      synRow.textContent = '類義語: ' + entry.match.synMatched.slice(0, 3).map(function(t){
+        return /^[a-z]+$/.test(t) ? t.toUpperCase() : t;
+      }).join('・');
+      col.appendChild(synRow);
+    }
     if(n.tags && n.tags.length){
       var tagsRow = el('div','list-row-tags');
       n.tags.forEach(function(tg){ var c=el('span','mini-tag'); c.textContent='#'+tg; tagsRow.appendChild(c); });
@@ -3382,12 +3628,36 @@ function renderSearchResults(){
     }
     row.appendChild(col);
     row.addEventListener('click', function(id){ return function(){ openPanel(id); }; }(n.id));
-    itemsWrap.appendChild(row);
-  });
-  if(results.length > SEARCH_RESULT_LIMIT){
-    var more = el('div','list-more-hint');
-    more.textContent = '他' + (results.length - SEARCH_RESULT_LIMIT) + '件（キーワードを増やすか種類・タグで絞り込めます）';
-    itemsWrap.appendChild(more);
+    return row;
+  }
+  function renderSection(label, list, limit){
+    var head = el('div','list-search-section');
+    head.textContent = label + '（' + list.length + '件）';
+    itemsWrap.appendChild(head);
+    if(!list.length){
+      var none = el('div','list-empty-hint');
+      none.textContent = 'なし';
+      itemsWrap.appendChild(none);
+      return;
+    }
+    list.slice(0, limit).forEach(function(entry){ itemsWrap.appendChild(buildResultRow(entry)); });
+    if(list.length > limit){
+      var more = el('div','list-more-hint');
+      more.textContent = '他' + (list.length - limit) + '件（キーワードを増やすか種類・タグで絞り込めます）';
+      itemsWrap.appendChild(more);
+    }
+  }
+  if(searchQuery){
+    /* display caps per section: exact 200, synonym 100 */
+    renderSection('完全一致', exactEntries, 200);
+    renderSection('ゆれあり（類義語・表記ゆれ）', fuzzyEntries, 100);
+  } else {
+    exactEntries.slice(0, 200).forEach(function(entry){ itemsWrap.appendChild(buildResultRow(entry)); });
+    if(exactEntries.length > 200){
+      var more = el('div','list-more-hint');
+      more.textContent = '他' + (exactEntries.length - 200) + '件（キーワードを増やすか種類・タグで絞り込めます）';
+      itemsWrap.appendChild(more);
+    }
   }
 }
 
