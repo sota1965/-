@@ -507,6 +507,19 @@ button{font-family:inherit;}
   color:var(--ink-soft);font-size:13px;
   padding:16px 4px;line-height:1.7;
 }
+/* === v6.14: search snippet === */
+.list-row-snippet{
+  font-size:12px;color:var(--ink-soft);line-height:1.55;
+  word-break:break-word;margin-top:1px;
+}
+.list-row-snippet mark,.list-row-title mark{
+  background:rgba(255,213,79,.38);color:inherit;
+  border-radius:2px;padding:0 1px;
+}
+.list-more-hint{
+  color:var(--ink-soft);font-size:12.5px;
+  padding:10px 4px 18px;text-align:center;
+}
 
 /* ---------- detail panel ---------- */
 #backdrop{
@@ -1157,6 +1170,7 @@ var IN_IFRAME = (function(){
 })();
 
 /* ===================== constants ===================== */
+var APP_VERSION = 'v6.14';
 var TYPE_META = {
   movementGood:  { label:'良い動作',   cssVar:'--accent-movement-good' },
   movementError: { label:'動作エラー', cssVar:'--accent-movement-error' },
@@ -1184,7 +1198,9 @@ var SEARCH_BUCKETS = [
   { key:'training', label:'練習法', types:['trainingMethod'] },
   { key:'movement', label:'競技動作', types:MOVEMENT_TYPES },
   { key:'treatment', label:'治療法', types:['treatmentMethod'] },
-  { key:'disease', label:'疾患', types:['diseaseInfo'] }
+  { key:'disease', label:'疾患', types:['diseaseInfo'] },
+  { key:'memo', label:'学びメモ', types:['learningMemo'] },
+  { key:'knowledge', label:'基礎', types:['kbDisease','kbAnatomy','kbPhysiology','kbTest','kbOther'] }
 ];
 var DETAIL_TYPES = ['cause','effect','correction','anatomy','physiology','note'];
 var DETAIL_FIELD_DEFS = [
@@ -2006,19 +2022,106 @@ function passesFilter(node){
   return true;
 }
 
+/* === v6.14: search covers content + 学びメモ + 基礎, with snippets === */
+var SEARCH_BODY_FIELDS = [
+  'note','causeText','effectText','correctionText','procedureText',
+  'treatmentSite','treatmentMethodText','treatmentEquipment','treatmentEffect','treatmentCaution','treatmentSource',
+  'diseaseOverview','diseaseMechanism','diseaseSymptoms','diseaseDifferential',
+  'diseasePattern','diseaseRedFlags','diseaseAcuNote','diseaseSource',
+  'learnedFrom','place'
+];
+function searchKeywords(){
+  return searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
+}
+function nodeBodyFields(node){
+  return SEARCH_BODY_FIELDS.map(function(f){ return node[f] || ''; }).filter(Boolean);
+}
+function isSearchableNode(node){
+  if(node.kind === 'memo' || node.kind === 'knowledge') return true;
+  return node.kind === 'content' && node.parentId !== null;
+}
 function matchesSearch(node){
   if(!searchQuery) return true;
-  var keywords = searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
+  var keywords = searchKeywords();
   if(!keywords.length) return true;
-  var haystack = [
-    node.title||'', node.note||'',
-    node.causeText||'', node.effectText||'', node.correctionText||'',
-    node.treatmentSite||'', node.treatmentMethodText||'', node.treatmentEffect||'', node.treatmentSource||'',
-    node.diseaseOverview||'', node.diseaseMechanism||'', node.diseaseSymptoms||'', node.diseaseDifferential||'',
-    node.diseasePattern||'', node.diseaseRedFlags||'', node.diseaseAcuNote||'', node.diseaseSource||'',
-    (node.tags||[]).join(' ')
-  ].join(' ').toLowerCase();
+  var haystack = [node.title || '']
+    .concat(nodeBodyFields(node))
+    .concat([(node.tags || []).join(' ')])
+    .join(' ').toLowerCase();
   return keywords.every(function(k){ return haystack.indexOf(k) !== -1; });
+}
+/* relevance: title hits > tag hits > body hits */
+function searchScore(node, keywords){
+  var title = (node.title || '').toLowerCase();
+  var tags = (node.tags || []).join(' ').toLowerCase();
+  var body = nodeBodyFields(node).join(' ').toLowerCase();
+  var score = 0;
+  keywords.forEach(function(k){
+    if(title.indexOf(k) !== -1) score += 100;
+    if(tags.indexOf(k) !== -1) score += 10;
+    if(body.indexOf(k) !== -1) score += 1;
+  });
+  return score;
+}
+/* append text to parent, wrapping keyword hits in <mark>.
+   Built with text nodes only, so node text is never parsed as HTML. */
+function appendHighlighted(parent, text, keywords){
+  if(!keywords.length){ parent.appendChild(document.createTextNode(text)); return; }
+  var lower = text.toLowerCase();
+  var pos = 0;
+  while(pos < text.length){
+    var bestIdx = -1, bestKw = '';
+    keywords.forEach(function(k){
+      var idx = lower.indexOf(k, pos);
+      if(idx !== -1 && (bestIdx === -1 || idx < bestIdx || (idx === bestIdx && k.length > bestKw.length))){
+        bestIdx = idx; bestKw = k;
+      }
+    });
+    if(bestIdx === -1){
+      parent.appendChild(document.createTextNode(text.slice(pos)));
+      break;
+    }
+    if(bestIdx > pos) parent.appendChild(document.createTextNode(text.slice(pos, bestIdx)));
+    var mark = document.createElement('mark');
+    mark.textContent = text.slice(bestIdx, bestIdx + bestKw.length);
+    parent.appendChild(mark);
+    pos = bestIdx + bestKw.length;
+  }
+}
+/* snippet element: around the first body hit (±40 chars), or the body
+   head when only the title/tags matched. null when there is no body. */
+function buildSearchSnippet(node, keywords){
+  var fields = nodeBodyFields(node).map(function(t){ return t.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+  if(!fields.length) return null;
+  var hitField = null, hitIdx = -1, hitKw = '';
+  for(var i = 0; i < fields.length && !hitField; i++){
+    var lower = fields[i].toLowerCase();
+    for(var j = 0; j < keywords.length; j++){
+      var idx = lower.indexOf(keywords[j]);
+      if(idx !== -1 && (hitIdx === -1 || idx < hitIdx)){
+        hitField = fields[i]; hitIdx = idx; hitKw = keywords[j];
+      }
+    }
+  }
+  var div = el('div', 'list-row-snippet');
+  if(hitField){
+    var start = Math.max(0, hitIdx - 40);
+    var end = Math.min(hitField.length, hitIdx + hitKw.length + 40);
+    var text = (start > 0 ? '…' : '') + hitField.slice(start, end) + (end < hitField.length ? '…' : '');
+    appendHighlighted(div, text, keywords);
+  } else {
+    var head = fields[0];
+    div.textContent = head.length > 80 ? head.slice(0, 80) + '…' : head;
+  }
+  return div;
+}
+function searchCrumb(node){
+  if(node.kind === 'memo'){
+    var bits = [node.learnedAt || '', node.learnedFrom || '', node.place || ''].filter(Boolean);
+    return bits.length ? bits.join(' ・ ') : '学びメモ';
+  }
+  if(node.kind === 'knowledge') return '基礎';
+  return fullBreadcrumb(node);
 }
 
 function ancestorsOf(id){
@@ -3110,9 +3213,11 @@ function breadcrumbFrom(node, stopId){
 }
 
 function fullBreadcrumb(node){
+  var branch = BRANCH_META[node.category];
+  if(!branch) return '';
   var rootId = ROOT_IDS[node.category];
   var crumb = breadcrumbFrom(node, rootId);
-  return BRANCH_META[node.category].label + (crumb ? ' › ' + crumb : '');
+  return branch.label + (crumb ? ' › ' + crumb : '');
 }
 
 function renderSearchResults(){
@@ -3222,9 +3327,10 @@ function renderSearchResults(){
 
   var itemsWrap = $('#list-items');
   itemsWrap.innerHTML = '';
+  var keywords = searchKeywords();
   var results = Object.keys(nodesById)
     .map(function(id){ return nodesById[id]; })
-    .filter(function(n){ return n.kind === 'content' && n.parentId !== null && matchesSearch(n); })
+    .filter(function(n){ return isSearchableNode(n) && matchesSearch(n); })
     .filter(function(n){ return !searchTypeFilter.length || searchTypeFilter.indexOf(n.type) !== -1; })
     .filter(function(n){
       if(!searchBucketFilter) return true;
@@ -3237,7 +3343,15 @@ function renderSearchResults(){
       var tags = n.tags||[];
       return searchTagFilter.every(function(t){ return tags.indexOf(t) !== -1; });
     })
-    .sort(function(a,b){ return (b.createdAt||0)-(a.createdAt||0); });
+    .sort(function(a,b){
+      var d = searchScore(b, keywords) - searchScore(a, keywords);
+      if(d) return d;
+      return (b.createdAt||0)-(a.createdAt||0);
+    });
+
+  hint.textContent = searchQuery
+    ? ('「' + searchQuery + '」の検索結果（' + results.length + '件）')
+    : ('タグで絞り込み中（' + results.length + '件・チップの✕で解除できます）');
 
   if(!results.length){
     var e = el('div','list-empty-hint');
@@ -3245,18 +3359,22 @@ function renderSearchResults(){
     itemsWrap.appendChild(e);
     return;
   }
-  results.forEach(function(n){
+  var SEARCH_RESULT_LIMIT = 200;
+  results.slice(0, SEARCH_RESULT_LIMIT).forEach(function(n){
     var meta = TYPE_META[n.type]||TYPE_META.note;
     var row = el('div','list-row');
     row.style.setProperty('--type-color','var('+meta.cssVar+')');
     var col = el('div','list-row-main');
-    var cr = el('div','list-row-crumb'); cr.textContent = fullBreadcrumb(n);
+    var cr = el('div','list-row-crumb'); cr.textContent = searchCrumb(n);
     col.appendChild(cr);
     var titleRow = el('div','list-row-title-row');
     var tag = el('span','list-row-tag'); tag.textContent = meta.label;
-    var t = el('span','list-row-title'); t.textContent = n.title || '(無題)';
+    var t = el('span','list-row-title');
+    appendHighlighted(t, n.title || '(無題)', keywords);
     titleRow.appendChild(tag); titleRow.appendChild(t);
     col.appendChild(titleRow);
+    var snippet = buildSearchSnippet(n, keywords);
+    if(snippet) col.appendChild(snippet);
     if(n.tags && n.tags.length){
       var tagsRow = el('div','list-row-tags');
       n.tags.forEach(function(tg){ var c=el('span','mini-tag'); c.textContent='#'+tg; tagsRow.appendChild(c); });
@@ -3266,6 +3384,11 @@ function renderSearchResults(){
     row.addEventListener('click', function(id){ return function(){ openPanel(id); }; }(n.id));
     itemsWrap.appendChild(row);
   });
+  if(results.length > SEARCH_RESULT_LIMIT){
+    var more = el('div','list-more-hint');
+    more.textContent = '他' + (results.length - SEARCH_RESULT_LIMIT) + '件（キーワードを増やすか種類・タグで絞り込めます）';
+    itemsWrap.appendChild(more);
+  }
 }
 
 /* a simple navigable row (breadcrumb + type + title + tags), reused by the
@@ -4585,6 +4708,7 @@ function buildDiagText(){
   var lsRaw = null;
   try{ lsRaw = localStorage.getItem(LOCAL_CACHE_KEY); }catch(e){ lsRaw = 'read-error: ' + e; }
   var lines = [
+    'アプリ版: ' + APP_VERSION,
     'localStorage自己テスト: ' + LS_TEST,
     'location.href: ' + location.href,
     '現在保存されているノード数: ' + Object.keys(nodesById).length,
