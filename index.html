@@ -958,6 +958,18 @@ button{font-family:inherit;}
 #main-tabs{display:flex;gap:2px;background:var(--bg-canvas);border-radius:999px;padding:2px;margin:8px 12px 0;align-self:flex-start;}
 .main-tab{border:0;background:transparent;color:var(--ink-soft);font-size:13px;font-weight:700;padding:7px 18px;border-radius:999px;cursor:pointer;}
 .main-tab.active{background:var(--card-bg);color:var(--ink);box-shadow:var(--shadow);}
+/* === v6.16: browse / search pages === */
+#page-tabs{display:flex;gap:2px;background:var(--bg-canvas);border-radius:999px;padding:3px;margin:10px 12px 0;flex:0 0 auto;}
+.page-tab{flex:1;border:0;background:transparent;color:var(--ink-soft);font-size:15px;font-weight:800;padding:11px 18px;border-radius:999px;cursor:pointer;}
+.page-tab.active{background:var(--card-bg);color:var(--ink);box-shadow:var(--shadow);}
+#search-view{flex:1 1 auto;min-height:0;overflow-y:auto;padding:16px 14px 40px;background:var(--bg);}
+.search-input-row{display:flex;gap:8px;align-items:stretch;margin-bottom:14px;}
+#search-view #search-input{flex:1;min-width:0;padding:13px 14px;font-size:17px;border-radius:12px;}
+#search-clear{flex:0 0 auto;border:1px solid var(--line);background:var(--card-bg);color:var(--ink-soft);border-radius:12px;padding:0 16px;font-size:15px;font-weight:700;cursor:pointer;}
+.search-guide{font-size:13.5px;color:var(--ink-soft);line-height:1.7;margin:4px 0 14px;}
+.search-example-label{font-size:11.5px;font-weight:700;color:var(--ink-soft);margin-bottom:8px;}
+.search-example-row{display:flex;flex-wrap:wrap;gap:8px;}
+.search-example-chip{border:1px solid var(--line);background:var(--card-bg);color:var(--ink);border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer;}
 .kind-badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;color:#0E0E0E;flex:0 0 auto;}
 .kind-badge.kb-memo{background:var(--accent-memo);}
 .kind-badge.kb-knowledge{background:var(--accent-kb);}
@@ -1015,7 +1027,7 @@ input[type=text],input[type=number],input[type=date],.field-group textarea,.fiel
 {border-radius:2px!important}
 .view-tabs,.view-tab,.filter-pill,.rel-overview-btn,.edit-mode-btn,.list-open-btn,
 .list-agg-close,.mini-tag,.cat-label,.chip,.chip-add,.mc-pill,.tag-input,.toast,
-#main-tabs,.main-tab,.kind-badge,.card-add-btn
+#main-tabs,.main-tab,#page-tabs,.page-tab,.search-example-chip,.kind-badge,.card-add-btn
 {border-radius:2px!important}
 #detail-panel{border-radius:0!important}
 .node-card,#legend,.rel-overview-box,.tp-box,.picker-box,.diag-box,#detail-panel,.toast,
@@ -1045,10 +1057,12 @@ input[type=text],input[type=number],input[type=date],.field-group textarea,.fiel
     </div>
     <button id="rel-overview-btn" class="rel-overview-btn" type="button">🔗 関連一覧</button>
     <button id="edit-mode-btn" class="edit-mode-btn" type="button">✏️ 編集モード</button>
-    <div class="search-wrap">
-      <input id="search-input" type="search" placeholder="ノードを検索（タイトル・内容）">
-    </div>
   </header>
+
+  <div id="page-tabs">
+    <button type="button" class="page-tab active" data-page="browse">閲覧</button>
+    <button type="button" class="page-tab" data-page="search">🔍 検索</button>
+  </div>
 
   <div id="main-tabs">
     <button type="button" class="main-tab active" data-main-tab="atlas">種目</button>
@@ -1061,6 +1075,15 @@ input[type=text],input[type=number],input[type=date],.field-group textarea,.fiel
     <div id="empty-state" hidden>読み込み中…</div>
     <div id="list-crumbs"></div>
     <div class="list-items" id="list-items"></div>
+  </div>
+
+  <div id="search-view" hidden>
+    <div class="search-input-row">
+      <input id="search-input" type="search" placeholder="キーワード・悩みで検索（例：肩が痛い）">
+      <button id="search-clear" type="button">クリア</button>
+    </div>
+    <div id="search-crumbs"></div>
+    <div class="list-items" id="search-items"></div>
   </div>
 
   <div id="card-view" hidden>
@@ -1185,7 +1208,7 @@ var IN_IFRAME = (function(){
 })();
 
 /* ===================== constants ===================== */
-var APP_VERSION = 'v6.15';
+var APP_VERSION = 'v6.16';
 var TYPE_META = {
   movementGood:  { label:'良い動作',   cssVar:'--accent-movement-good' },
   movementError: { label:'動作エラー', cssVar:'--accent-movement-error' },
@@ -1297,6 +1320,7 @@ var collapsed = new Set();
 var selectedId = null;
 var categoryFilter = 'all';
 var searchQuery = '';
+var currentPage = 'browse';
 var currentView = 'list';
 var mainTab = 'atlas';
 try{ var savedMainTab = localStorage.getItem('ema_main_tab'); if(savedMainTab === 'memo' || savedMainTab === 'knowledge' || savedMainTab === 'menu') mainTab = savedMainTab; }catch(e){}
@@ -2568,7 +2592,7 @@ function openPanel(id){
   var ndOpen = nodesById[id];
   if(ndOpen){
     var wantTab = ndOpen.kind === 'memo' ? 'memo' : ndOpen.kind === 'knowledge' ? 'knowledge' : ndOpen.kind === 'menu' ? 'menu' : 'atlas';
-    if(wantTab !== mainTab){ applyMainTab(wantTab); renderListView(); }
+    if(currentPage !== 'search' && wantTab !== mainTab){ applyMainTab(wantTab); renderListView(); }
   }
   if(nodesById[id] && nodesById[id].kind === 'content') recordRecent(id);
   if(currentView === 'map') renderAll();
@@ -3436,7 +3460,7 @@ function fullBreadcrumb(node){
 }
 
 function renderSearchResults(){
-  var wrap = $('#list-crumbs');
+  var wrap = $('#search-crumbs');
   wrap.innerHTML = '';
   var hint = el('div','list-search-hint');
   hint.textContent = searchQuery ? ('「' + searchQuery + '」の検索結果') : 'タグで絞り込み中（チップの✕で解除できます）';
@@ -3467,7 +3491,7 @@ function renderSearchResults(){
     var x = el('button','chip-x'); x.textContent='✕';
     x.addEventListener('click', function(t2){ return function(){
       searchTagFilter = searchTagFilter.filter(function(x2){ return x2!==t2; });
-      if(!searchQuery && !searchTagFilter.length) renderListView();
+      if(!searchQuery && !searchTagFilter.length) renderSearchPage();
       else renderSearchResults();
     }; }(tg));
     chip.appendChild(x);
@@ -3540,7 +3564,7 @@ function renderSearchResults(){
     wrap.appendChild(tagIndexWrap);
   }
 
-  var itemsWrap = $('#list-items');
+  var itemsWrap = $('#search-items');
   itemsWrap.innerHTML = '';
   var parsed = searchQuery ? parseSearchQuery() : [];
   var entries = Object.keys(nodesById)
@@ -3724,7 +3748,7 @@ function renderShortcutSections(wrap){
         chip.textContent = '#' + entry.tag + '（' + entry.count + '）';
         chip.addEventListener('click', function(t){ return function(){
           searchTagFilter = [t];
-          renderListView();
+          switchPage('search');
         }; }(entry.tag));
         chipsRow.appendChild(chip);
       });
@@ -3735,10 +3759,10 @@ function renderShortcutSections(wrap){
 }
 
 function renderListView(){
+  if(currentPage === 'search') return; /* browse re-renders when switching back */
   if(mainTab === 'memo' || mainTab === 'knowledge' || mainTab === 'menu'){ renderCardList(mainTab); return; }
   var cv = $('#card-view'); if(cv) cv.hidden = true;
   var lv = $('#list-view'); if(lv) lv.hidden = false;
-  if(searchQuery || searchTagFilter.length){ renderSearchResults(); return; }
   var wrap = $('#list-crumbs');
   wrap.innerHTML = '';
 
@@ -4077,6 +4101,50 @@ function renderContentList(leafId){
   }
 }
 
+/* ===================== v6.16: browse / search pages ===================== */
+var SEARCH_EXAMPLES = ['肩が痛い','しゃがめない','股関節内旋','ACL','腰痛','投げるの下半身','ふくらはぎ','反り腰'];
+function renderSearchPage(){
+  var wrap = $('#search-crumbs');
+  var itemsWrap = $('#search-items');
+  if(!wrap || !itemsWrap) return;
+  if(searchQuery || searchTagFilter.length){ renderSearchResults(); return; }
+  wrap.innerHTML = '';
+  itemsWrap.innerHTML = '';
+  var guide = el('div','search-guide');
+  guide.textContent = 'タイトル・本文・タグを横断して探せます。「肩が痛い」「しゃがめない」のような悩みの言葉でもOKで、類義語・表記ゆれで当たったものは「ゆれあり」に分けて出ます。スペース区切りで絞り込みもできます。';
+  itemsWrap.appendChild(guide);
+  var lbl = el('div','search-example-label');
+  lbl.textContent = '検索例（タップで検索）';
+  itemsWrap.appendChild(lbl);
+  var row = el('div','search-example-row');
+  SEARCH_EXAMPLES.forEach(function(q){
+    var chip = el('button','search-example-chip'); chip.type = 'button';
+    chip.textContent = q;
+    chip.addEventListener('click', function(){
+      var input = $('#search-input');
+      if(input) input.value = q;
+      searchQuery = q;
+      renderSearchPage();
+    });
+    row.appendChild(chip);
+  });
+  itemsWrap.appendChild(row);
+}
+function switchPage(page){
+  currentPage = page;
+  document.querySelectorAll('.page-tab').forEach(function(b){ b.classList.toggle('active', b.dataset.page===page); });
+  var isSearch = page === 'search';
+  $('#search-view').hidden = !isSearch;
+  $('#main-tabs').style.display = isSearch ? 'none' : '';
+  if(isSearch){
+    $('#list-view').hidden = true;
+    $('#card-view').hidden = true;
+    renderSearchPage();
+  } else {
+    renderListView();
+  }
+}
+
 /* ===================== view switching ===================== */
 function switchView(view){
   currentView = view;
@@ -4096,8 +4164,20 @@ function bindUI(){
     var v = ev.target.value;
     searchTimer = setTimeout(function(){
       searchQuery = v.trim();
-      renderListView();
+      renderSearchPage();
     }, 220);
+  });
+  $('#search-clear').addEventListener('click', function(){
+    var input = $('#search-input');
+    if(input) input.value = '';
+    searchQuery = '';
+    searchBucketFilter = '';
+    searchTagFilter = [];
+    renderSearchPage();
+    if(input) input.focus();
+  });
+  document.querySelectorAll('.page-tab').forEach(function(b){
+    b.addEventListener('click', function(){ switchPage(b.dataset.page); });
   });
 
   document.querySelectorAll('.main-tab').forEach(function(b){
@@ -4354,7 +4434,6 @@ function renderCardList(kind){
   }
   var itemsWrap = $('#card-items'); itemsWrap.innerHTML = '';
   var results = all
-    .filter(function(n){ return matchesCardSearch(n, searchQuery); })
     .filter(function(n){
       if(!cardTagFilter[kind].length) return true;
       var tags = n.tags || [];
