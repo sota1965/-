@@ -1043,6 +1043,101 @@ input[type=text],input[type=number],input[type=date],.field-group textarea,.fiel
 .node-card,#legend,.rel-overview-box,.tp-box,.picker-box,.diag-box,#detail-panel,.toast,
 #gate-input,#gate-btn{box-shadow:none!important}
 .node-card{border:1px solid var(--line)}
+
+/* ===================== v6.18: 本風デザイン ===================== */
+#book-btn{flex:0 0 auto;border:1px solid var(--line);background:var(--card-bg);color:var(--ink);padding:7px 13px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;}
+#book-view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;background:#e9e2d4;position:relative;}
+#book-view[hidden]{display:none;}
+.book-toolbar{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--panel-bg);border-bottom:1px solid var(--line);flex-wrap:wrap;}
+.book-tool-btn{border:1px solid var(--line);background:var(--card-bg);color:var(--ink);padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;}
+.book-tool-btn.active{background:#234636;color:#f2ead8;border-color:#234636;}
+.book-context{flex:1 1 auto;min-width:0;font-size:12px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#book-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 12px 28px;position:relative;}
+#book-sheet{max-width:720px;margin:0 auto;}
+.book-edge{position:absolute;top:0;bottom:0;width:34px;z-index:5;background:transparent;border:none;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;}
+.book-edge:active{background:rgba(35,70,54,.10);}
+#book-edge-prev{left:0;}
+#book-edge-next{right:0;}
+.book-nav{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--panel-bg);border-top:1px solid var(--line);}
+.book-nav-btn{flex:0 0 auto;border:1px solid var(--line);background:var(--card-bg);color:var(--ink);padding:9px 16px;border-radius:999px;font-size:13.5px;font-weight:700;cursor:pointer;}
+.book-nav-btn:disabled{opacity:.35;cursor:default;}
+.book-page-jump{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;color:var(--ink-soft);min-width:0;}
+#book-page-input{width:64px;padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card-bg);color:var(--ink);font-size:14px;text-align:center;}
+.book-serif{font-family:'Hiragino Mincho ProN','Yu Mincho','Shippori Mincho B1',serif;}
+.book-cover{background:linear-gradient(150deg,#1e4032,#2c5a44 60%,#1a3529);color:#efe6cf;border-radius:6px 16px 16px 6px;padding:52px 26px 40px;text-align:center;box-shadow:inset 7px 0 14px rgba(0,0,0,.38),0 8px 22px rgba(0,0,0,.28);position:relative;font-family:'Hiragino Mincho ProN','Yu Mincho','Shippori Mincho B1',serif;}
+.book-cover:before{content:"";position:absolute;inset:14px;border:1px solid rgba(201,168,106,.55);border-radius:4px 11px 11px 4px;pointer-events:none;}
+.book-cover-sub{font-size:10.5px;letter-spacing:.38em;opacity:.75;font-family:var(--font-body);}
+.book-cover h2{font-size:38px;letter-spacing:.16em;line-height:1.5;margin:22px 0 8px;font-weight:600;}
+.book-cover-rule{width:58px;height:1px;background:#c9a86a;margin:18px auto;}
+.book-cover-author{font-size:14px;letter-spacing:.42em;text-indent:.42em;}
+.book-cover-counts{margin-top:38px;font-size:12px;line-height:2;opacity:.88;font-family:var(--font-body);}
+.book-cover-actions{max-width:720px;margin:16px auto 0;display:flex;flex-direction:column;gap:10px;}
+.book-big-btn{width:100%;padding:15px;border:none;border-radius:12px;background:#234636;color:#f2ead8;font-size:16px;font-weight:700;cursor:pointer;letter-spacing:.12em;}
+.book-sub-btn{width:100%;padding:12px;border:1px solid #b8ab90;border-radius:12px;background:#faf6ec;color:#4a3f2c;font-size:14px;font-weight:700;cursor:pointer;text-align:left;}
+.book-sub-btn small{display:block;font-weight:400;font-size:12px;color:#8a7a5c;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.book-sheet-paper{background:#faf6ec;color:#2b2620;border-radius:4px 14px 14px 4px;padding:28px 26px 30px;box-shadow:inset 6px 0 12px rgba(120,100,60,.16),0 5px 16px rgba(0,0,0,.20);font-family:'Hiragino Mincho ProN','Yu Mincho','Shippori Mincho B1',serif;min-height:52vh;}
+.book-sheet-paper mark{background:linear-gradient(transparent 55%,rgba(255,213,79,.75) 55%);color:inherit;padding:0 1px;}
+.book-toc-title{text-align:center;font-size:19px;letter-spacing:.42em;text-indent:.42em;margin:4px 0 6px;font-weight:600;}
+.book-toc-rule{width:42px;height:1px;background:#b39b63;margin:10px auto 22px;}
+.book-toc-chapter{display:flex;align-items:baseline;gap:7px;width:100%;text-align:left;background:none;border:none;cursor:pointer;font-family:inherit;color:#234636;font-size:16px;font-weight:700;padding:13px 2px 5px;}
+.book-toc-section{display:flex;align-items:baseline;gap:7px;width:100%;text-align:left;background:none;border:none;cursor:pointer;font-family:inherit;color:#3d362b;font-size:14px;padding:5px 2px 5px 22px;}
+.book-toc-dots{flex:1 1 auto;border-bottom:1px dotted #b8ab90;transform:translateY(-3px);min-width:18px;}
+.book-toc-page{font-family:var(--font-body);font-size:11.5px;color:#8a7a5c;white-space:nowrap;}
+.book-divider{text-align:center;padding:64px 10px 48px;}
+.book-divider-num{font-size:13px;letter-spacing:.4em;text-indent:.4em;color:#8a7a5c;}
+.book-divider-title{font-size:30px;letter-spacing:.2em;text-indent:.2em;margin:20px 0 8px;color:#234636;font-weight:600;}
+.book-divider-count{font-size:13px;color:#8a7a5c;margin-top:16px;}
+.book-running{display:flex;justify-content:space-between;gap:12px;font-size:10.5px;color:#8a7a5c;letter-spacing:.14em;border-bottom:1px solid #ddd2b8;padding-bottom:9px;margin-bottom:20px;font-family:var(--font-body);}
+.book-running span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.book-type-tag{display:inline-block;font-family:var(--font-body);font-size:10.5px;font-weight:700;border:1px solid #c4b48d;color:#7a6a4a;border-radius:999px;padding:2px 9px;margin-bottom:10px;}
+.book-item-title{font-size:21px;line-height:1.65;margin:0 0 8px;font-weight:600;word-break:break-word;}
+.book-meta{font-family:var(--font-body);font-size:12px;color:#8a7a5c;line-height:1.9;margin-bottom:16px;word-break:break-word;}
+.book-meta a{color:#234636;font-weight:700;}
+.book-field{margin:0 0 18px;}
+.book-field-label{font-family:var(--font-body);font-size:11.5px;font-weight:700;letter-spacing:.18em;color:#7a6a4a;border-bottom:1px solid #e4d9bf;padding-bottom:4px;margin-bottom:9px;}
+.book-field p{font-size:15px;line-height:2.05;margin:0 0 10px;text-align:justify;word-break:break-word;}
+.book-empty{font-size:14px;color:#8a7a5c;line-height:2;}
+.book-figure{margin:0 0 16px;text-align:center;}
+.book-figure img,.book-figure video{max-width:100%;border-radius:6px;border:1px solid #ddd2b8;cursor:pointer;}
+.book-figure figcaption{font-family:var(--font-body);font-size:11px;color:#8a7a5c;margin-top:5px;}
+.book-tags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 16px;}
+.book-tag{font-family:var(--font-body);font-size:11.5px;border:1px solid #c4b48d;background:transparent;color:#7a6a4a;border-radius:999px;padding:3px 10px;cursor:pointer;}
+.book-foot{border-top:1px solid #ddd2b8;margin-top:22px;padding-top:12px;}
+.book-foot-label{font-family:var(--font-body);font-size:11px;font-weight:700;letter-spacing:.22em;color:#8a7a5c;margin-bottom:7px;}
+.book-ref{display:block;width:100%;text-align:left;background:none;border:none;cursor:pointer;font-family:inherit;font-size:13.5px;line-height:1.9;color:#4a3f2c;padding:2px 0;word-break:break-word;}
+.book-ref small{font-family:var(--font-body);font-size:10.5px;color:#a08c64;margin-right:7px;}
+.book-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;}
+.book-action-btn{font-family:var(--font-body);font-size:12.5px;font-weight:700;border:1px solid #b8ab90;background:#fffdf6;color:#4a3f2c;border-radius:999px;padding:8px 14px;cursor:pointer;}
+.book-action-btn.active{background:#234636;color:#f2ead8;border-color:#234636;}
+.book-pageno{text-align:center;font-family:var(--font-body);font-size:11.5px;color:#a08c64;margin-top:26px;letter-spacing:.2em;}
+.book-step-stage{font-size:14.5px;font-weight:700;color:#234636;margin:18px 0 8px;}
+.book-step{display:flex;gap:10px;padding:7px 0;border-bottom:1px dotted #ddd2b8;}
+.book-step-idx{flex:0 0 auto;font-family:var(--font-body);font-size:12px;font-weight:700;color:#8a7a5c;padding-top:3px;}
+.book-step-main{flex:1 1 auto;min-width:0;}
+.book-step-title{background:none;border:none;cursor:pointer;font-family:inherit;font-size:15px;line-height:1.7;color:#2b2620;text-align:left;padding:0;word-break:break-word;}
+.book-step-note{font-size:12.5px;line-height:1.8;color:#7a6a4a;}
+.book-log{margin-bottom:12px;}
+.book-log-date{font-family:var(--font-body);font-size:11.5px;color:#8a7a5c;}
+.book-bm-row{display:flex;align-items:baseline;gap:8px;padding:9px 2px;border-bottom:1px dotted #ddd2b8;}
+.book-bm-title{flex:1 1 auto;background:none;border:none;cursor:pointer;font-family:inherit;font-size:14.5px;line-height:1.7;color:#2b2620;text-align:left;padding:0;word-break:break-word;}
+.book-bm-page{font-family:var(--font-body);font-size:11px;color:#8a7a5c;white-space:nowrap;}
+.book-bm-del{flex:0 0 auto;background:none;border:none;cursor:pointer;color:#a08c64;font-size:13px;padding:2px 4px;}
+/* 検索結果を抜粋集の紙面風に（機能はそのまま） */
+#search-view{background:#e9e2d4;}
+#search-items .list-row{background:#faf6ec;color:#2b2620;border-color:#ddd2b8;border-radius:4px 12px 12px 4px;box-shadow:inset 5px 0 9px rgba(120,100,60,.14);}
+#search-items .list-row-title{font-family:'Hiragino Mincho ProN','Yu Mincho',serif;font-size:15px;}
+#search-items .list-row-crumb,#search-items .list-row-snippet,#search-items .list-row-syn{color:#7a6a4a;}
+#search-items .mini-tag{color:#7a6a4a;border-color:#c4b48d;}
+#search-items mark{background:linear-gradient(transparent 55%,rgba(255,213,79,.75) 55%);color:inherit;}
+#search-items .list-search-section{font-family:'Hiragino Mincho ProN','Yu Mincho',serif;color:#234636;letter-spacing:.14em;}
+@media (max-width:480px){
+  .book-cover{padding:44px 18px 34px;}
+  .book-cover h2{font-size:32px;}
+  .book-sheet-paper{padding:24px 20px 26px;}
+  .book-item-title{font-size:19px;}
+  .book-field p{font-size:14.5px;}
+  #book-scroll{padding:12px 8px 24px;}
+}
 </style>
 </head>
 <body>
@@ -1065,6 +1160,7 @@ input[type=text],input[type=number],input[type=date],.field-group textarea,.fiel
       <div class="brand-mark">解</div>
       <h1>からだの備忘録</h1>
     </div>
+    <button id="book-btn" type="button">📖 本</button>
     <button id="rel-overview-btn" class="rel-overview-btn" type="button">🔗 関連一覧</button>
     <button id="edit-mode-btn" class="edit-mode-btn" type="button">✏️ 編集モード</button>
   </header>
@@ -1100,6 +1196,30 @@ input[type=text],input[type=number],input[type=date],.field-group textarea,.fiel
   <div id="card-view" hidden>
     <div id="card-head"></div>
     <div class="list-items" id="card-items"></div>
+  </div>
+
+  <div id="book-view" hidden>
+    <div class="book-toolbar">
+      <button type="button" class="book-tool-btn" id="book-back-search" hidden>← 検索結果へ</button>
+      <button type="button" class="book-tool-btn" id="book-tool-cover">表紙</button>
+      <button type="button" class="book-tool-btn" id="book-tool-toc">目次</button>
+      <button type="button" class="book-tool-btn" id="book-tool-bookmarks">🔖 しおり</button>
+      <span class="book-context" id="book-context"></span>
+      <button type="button" class="book-tool-btn" id="book-tool-list">一覧表示</button>
+    </div>
+    <div id="book-scroll">
+      <div id="book-sheet"></div>
+      <button type="button" class="book-edge" id="book-edge-prev" aria-label="前のページ" hidden></button>
+      <button type="button" class="book-edge" id="book-edge-next" aria-label="次のページ" hidden></button>
+    </div>
+    <div class="book-nav">
+      <button type="button" class="book-nav-btn" id="book-prev">← 前へ</button>
+      <div class="book-page-jump" id="book-page-jump">
+        <input id="book-page-input" type="number" min="1" inputmode="numeric" aria-label="ページ番号">
+        <span id="book-page-total">/ 0 ページ</span>
+      </div>
+      <button type="button" class="book-nav-btn" id="book-next">次へ →</button>
+    </div>
   </div>
 
 </div>
@@ -1219,7 +1339,7 @@ var IN_IFRAME = (function(){
 })();
 
 /* ===================== constants ===================== */
-var APP_VERSION = 'v6.17';
+var APP_VERSION = 'v6.18';
 var TYPE_META = {
   movementGood:  { label:'良い動作',   cssVar:'--accent-movement-good' },
   movementError: { label:'動作エラー', cssVar:'--accent-movement-error' },
@@ -2634,6 +2754,7 @@ function closePanel(){
   }
   selectedId = null;
   $('#detail-panel').classList.remove('open');
+  if(bookOpen || bookExcerpt) renderBook();
   $('#backdrop').classList.remove('show');
   if(currentView === 'map') renderAll();
 }
@@ -3619,6 +3740,7 @@ function renderSearchResults(){
 
   var exactEntries = entries.filter(function(e){ return !e.match || e.match.exact; });
   var fuzzyEntries = entries.filter(function(e){ return e.match && !e.match.exact; });
+  lastSearchEntries = exactEntries.concat(fuzzyEntries);
 
   hint.textContent = searchQuery
     ? ('「' + searchQuery + '」' + (parsed.length >= 2 ? (searchMode === 'or' ? '（どれか含む）' : '（すべて含む）') : '') + 'の検索結果（完全一致' + exactEntries.length + '件・ゆれあり' + fuzzyEntries.length + '件）')
@@ -3674,7 +3796,7 @@ function renderSearchResults(){
       col.appendChild(tagsRow);
     }
     row.appendChild(col);
-    row.addEventListener('click', function(id){ return function(){ openPanel(id); }; }(n.id));
+    row.addEventListener('click', function(en){ return function(){ openExcerptAt(en); }; }(entry));
     return row;
   }
   function renderSection(label, list, limit){
@@ -3783,6 +3905,7 @@ function renderShortcutSections(wrap){
 
 function renderListView(){
   if(currentPage === 'search') return; /* browse re-renders when switching back */
+  if(bookOpen){ showBookView(); renderBook(); return; }
   if(mainTab === 'memo' || mainTab === 'knowledge' || mainTab === 'menu'){ renderCardList(mainTab); return; }
   var cv = $('#card-view'); if(cv) cv.hidden = true;
   var lv = $('#list-view'); if(lv) lv.hidden = false;
@@ -4209,10 +4332,17 @@ function switchPage(page){
   $('#search-view').hidden = !isSearch;
   $('#main-tabs').style.display = isSearch ? 'none' : '';
   if(isSearch){
+    bookExcerpt = null;
+    hideBookView();
     $('#list-view').hidden = true;
     $('#card-view').hidden = true;
     renderSearchPage();
+  } else if(bookOpen){
+    bookExcerpt = null;
+    showBookView();
+    renderBook();
   } else {
+    hideBookView();
     renderListView();
   }
 }
@@ -4228,8 +4358,862 @@ function switchView(view){
   else { renderListView(); }
 }
 
+/* ===================== v6.18: 本風デザイン（表紙・目次・本文・しおり・抜粋集） =====================
+   既存機能はそのまま。本ビューは閲覧側の入口として重ね、一覧表示・詳細パネル・
+   検索・メニュー表など従来の画面へはいつでも戻れる。 */
+var bookOpen = true;            /* 起動時は表紙が入口 */
+var bookScreen = 'cover';       /* cover | toc | page | bookmarks */
+var bookPages = [];             /* {kind:'divider',chapter} | {kind:'item',id,chapter,section,pageNo} */
+var bookChapters = [];          /* {key,label,count,firstPage,lastPage,sections:[{label,count,firstPage,firstIndex}]} */
+var bookIndex = 0;              /* bookPages 内の位置 */
+var bookCurrentId = null;
+var bookExcerpt = null;         /* {entries:[{id,exact,terms}], index, label, exactCount, fuzzyCount} */
+var lastSearchEntries = [];     /* 直近の検索結果（完全一致→ゆれあり順、表示上限なし） */
+var BOOKMARK_KEY = 'ema_bookmarks_v1';
+var BOOK_POS_KEY = 'ema_book_pos_v1';
+var KANJI_NUM = ['一','二','三','四','五','六','七','八','九','十','十一','十二'];
+
+function loadBookmarks(){
+  try{
+    var r = JSON.parse(localStorage.getItem(BOOKMARK_KEY) || '[]');
+    return Array.isArray(r) ? r.filter(function(id){ return !!nodesById[id]; }) : [];
+  }catch(e){ return []; }
+}
+function saveBookmarks(arr){
+  try{ localStorage.setItem(BOOKMARK_KEY, JSON.stringify(arr)); }catch(e){}
+}
+function toggleBookmark(id){
+  var arr = loadBookmarks();
+  var i = arr.indexOf(id);
+  if(i === -1){ arr.unshift(id); showToast('しおりを挟みました'); }
+  else { arr.splice(i, 1); showToast('しおりを外しました'); }
+  saveBookmarks(arr);
+  renderBook();
+}
+function bookTypeLabel(node){
+  if(node.kind === 'memo') return '学びメモ';
+  if(node.kind === 'menu') return 'メニュー表';
+  if(node.kind === 'knowledge') return '基礎 ・ ' + (TYPE_META[node.type] || TYPE_META.kbOther).label;
+  if(node.kind === 'category') return '分類';
+  return (TYPE_META[node.type] || TYPE_META.note).label;
+}
+/* 章立てを実データから組み立てる。全ノード（分類で本文を持つもの含む）が
+   ちょうど1ページずつ現れる。親が欠けた項目は category で拾う。 */
+function buildBook(){
+  var visited = {};
+  var chapters = [];
+  function newChapter(key, label){
+    var ch = { key:key, label:label, items:[], sections:[], sectionMap:{} };
+    chapters.push(ch);
+    return ch;
+  }
+  function addItem(ch, node, section){
+    if(!node || visited[node.id]) return;
+    visited[node.id] = true;
+    var sec = section || '';
+    ch.items.push({ id:node.id, section:sec });
+    if(sec){
+      if(!ch.sectionMap[sec]){
+        ch.sectionMap[sec] = { label:sec, count:0, firstItemPos:ch.items.length - 1 };
+        ch.sections.push(ch.sectionMap[sec]);
+      }
+      ch.sectionMap[sec].count++;
+    }
+  }
+  function categoryHasBody(n){
+    return !!(n.note || n.procedureText || (n.classifications && n.classifications.length) ||
+              (n.media && n.media.length) || n.causeText || n.effectText || n.correctionText);
+  }
+  function walkBranch(ch, parentId, path){
+    childrenOf(parentId).forEach(function(k){
+      if(k.kind === 'category'){
+        var p = path.concat([k.title || '(無題)']);
+        if(categoryHasBody(k)) addItem(ch, k, p.join(' › '));
+        walkBranch(ch, k.id, p);
+      } else {
+        addItem(ch, k, path.join(' › '));
+      }
+    });
+  }
+  var branchChapters = {};
+  BRANCH_ORDER.forEach(function(b){
+    var ch = newChapter(b, BRANCH_META[b].label);
+    branchChapters[b] = ch;
+    walkBranch(ch, ROOT_IDS[b], []);
+  });
+  /* 親カテゴリが欠けている等で木から辿れない項目を category で回収 */
+  Object.keys(nodesById).map(function(id){ return nodesById[id]; })
+    .filter(function(n){ return n.kind === 'content' && !visited[n.id]; })
+    .sort(function(a, b){ return (a.createdAt||0) - (b.createdAt||0); })
+    .forEach(function(n){
+      var ch = branchChapters[n.category];
+      if(ch) addItem(ch, n, '');
+    });
+  function cardSort(kind){
+    return function(a, b){
+      if(!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+      if(kind === 'memo'){
+        var da = a.learnedAt || '', db = b.learnedAt || '';
+        if(db !== da) return db < da ? -1 : 1;
+      }
+      return (b.createdAt||0) - (a.createdAt||0);
+    };
+  }
+  [['menu','メニュー表'],['memo','学びメモ'],['knowledge','基礎']].forEach(function(pair){
+    var ch = newChapter(pair[0], pair[1]);
+    nodesOfKind(pair[0]).sort(cardSort(pair[0])).forEach(function(n){ addItem(ch, n, ''); });
+  });
+  var rest = Object.keys(nodesById).map(function(id){ return nodesById[id]; })
+    .filter(function(n){ return !visited[n.id] && n.kind !== 'category'; })
+    .sort(function(a, b){ return (a.createdAt||0) - (b.createdAt||0); });
+  if(rest.length){
+    var chRest = newChapter('other', 'その他');
+    rest.forEach(function(n){ addItem(chRest, n, ''); });
+  }
+  /* ページ列へ展開（章扉＋本文、ページ番号は本文のみ通し） */
+  bookPages = [];
+  bookChapters = [];
+  var pageNo = 0;
+  chapters.forEach(function(ch){
+    if(!ch.items.length) return;
+    var out = { key:ch.key, label:ch.label, count:ch.items.length,
+                dividerIndex:bookPages.length, firstPage:pageNo + 1,
+                lastPage:pageNo + ch.items.length, sections:[] };
+    bookPages.push({ kind:'divider', chapter:out });
+    var itemStartIndex = bookPages.length;
+    ch.items.forEach(function(it){
+      pageNo++;
+      bookPages.push({ kind:'item', id:it.id, chapter:out, section:it.section, pageNo:pageNo });
+    });
+    ch.sections.forEach(function(s){
+      out.sections.push({ label:s.label, count:s.count,
+        firstPage:out.firstPage + s.firstItemPos,
+        firstIndex:itemStartIndex + s.firstItemPos });
+    });
+    bookChapters.push(out);
+  });
+  return pageNo;
+}
+function bookPageIndexOfId(id){
+  for(var i = 0; i < bookPages.length; i++){
+    if(bookPages[i].kind === 'item' && bookPages[i].id === id) return i;
+  }
+  return -1;
+}
+function bookTotalPages(){
+  var n = 0;
+  bookPages.forEach(function(p){ if(p.kind === 'item') n++; });
+  return n;
+}
+function showBookView(){
+  var bv = $('#book-view'); if(bv) bv.hidden = false;
+  var lv = $('#list-view'); if(lv) lv.hidden = true;
+  var cv = $('#card-view'); if(cv) cv.hidden = true;
+}
+function hideBookView(){
+  var bv = $('#book-view'); if(bv) bv.hidden = true;
+}
+function exitBookToList(){
+  bookOpen = false;
+  bookExcerpt = null;
+  hideBookView();
+  if(currentPage === 'search'){ $('#search-view').hidden = false; renderSearchPage(); }
+  else renderListView();
+}
+function enterBook(screen){
+  bookOpen = true;
+  bookExcerpt = null;
+  if(screen) bookScreen = screen;
+  if(currentPage !== 'browse') switchPage('browse');
+  else { showBookView(); renderBook(); }
+}
+function bookGoToIndex(idx){
+  if(!bookPages.length) buildBook();
+  bookIndex = Math.max(0, Math.min(idx, bookPages.length - 1));
+  var p = bookPages[bookIndex];
+  bookCurrentId = (p && p.kind === 'item') ? p.id : null;
+  bookScreen = 'page';
+  renderBook();
+}
+function bookGoToId(id){
+  buildBook();
+  var idx = bookPageIndexOfId(id);
+  if(idx === -1){ openPanel(id); return; }
+  bookOpen = true;
+  bookExcerpt = null;
+  if(currentPage !== 'browse'){ currentPage = 'browse';
+    document.querySelectorAll('.page-tab').forEach(function(b){ b.classList.toggle('active', b.dataset.page === 'browse'); });
+    $('#search-view').hidden = true;
+    $('#main-tabs').style.display = '';
+  }
+  showBookView();
+  bookGoToIndex(idx);
+}
+function bookStep(delta){
+  if(bookExcerpt){
+    var next = bookExcerpt.index + delta;
+    if(next < 0 || next >= bookExcerpt.entries.length) return;
+    bookExcerpt.index = next;
+    renderBook();
+    return;
+  }
+  if(bookScreen !== 'page') return;
+  var ni = bookIndex + delta;
+  if(ni < 0 || ni >= bookPages.length) return;
+  bookGoToIndex(ni);
+}
+function bookJumpToPageNo(n){
+  buildBook();
+  for(var i = 0; i < bookPages.length; i++){
+    if(bookPages[i].kind === 'item' && bookPages[i].pageNo === n){ bookGoToIndex(i); return true; }
+  }
+  showToast('そのページはありません（全' + bookTotalPages() + 'ページ）');
+  return false;
+}
+/* ---- 抜粋集 ---- */
+function openExcerptAt(entry){
+  if(!lastSearchEntries.length){ openPanel(entry.node.id); return; }
+  var idx = 0;
+  for(var i = 0; i < lastSearchEntries.length; i++){
+    if(lastSearchEntries[i].node.id === entry.node.id){ idx = i; break; }
+  }
+  var exactCount = lastSearchEntries.filter(function(e){ return !e.match || e.match.exact; }).length;
+  bookExcerpt = {
+    entries: lastSearchEntries.map(function(e){
+      return { id:e.node.id, exact:(!e.match || e.match.exact),
+               terms:(e.match ? e.match.matchedTerms : []) };
+    }),
+    index: idx,
+    label: searchQuery ? ('「' + searchQuery + '」の抜粋集') : '抜粋集（タグ絞り込み）',
+    exactCount: exactCount,
+    fuzzyCount: lastSearchEntries.length - exactCount
+  };
+  $('#search-view').hidden = true;
+  showBookView();
+  renderBook();
+}
+function closeExcerpt(){
+  bookExcerpt = null;
+  hideBookView();
+  $('#search-view').hidden = false;
+  /* 検索状態（キーワード・チップ・絞り込み）は変数に保持されたまま。
+     結果一覧はDOMに残っているのでそのまま戻る。 */
+}
+/* ---- 本文の組み立て ---- */
+function bookAppendText(parent, text, terms){
+  String(text || '').split(/\n{2,}/).forEach(function(para){
+    if(!para.trim()) return;
+    var p = el('p');
+    para.split('\n').forEach(function(line, i){
+      if(i > 0) p.appendChild(document.createElement('br'));
+      appendHighlighted(p, line, terms || []);
+    });
+    parent.appendChild(p);
+  });
+}
+function bookField(sheet, label, text, terms){
+  if(!text || !String(text).trim()) return false;
+  var f = el('div','book-field');
+  var l = el('div','book-field-label'); l.textContent = label;
+  f.appendChild(l);
+  bookAppendText(f, text, terms);
+  sheet.appendChild(f);
+  return true;
+}
+function bookJumpOrPanel(id){
+  if(bookExcerpt){
+    for(var i = 0; i < bookExcerpt.entries.length; i++){
+      if(bookExcerpt.entries[i].id === id){ bookExcerpt.index = i; renderBook(); return; }
+    }
+    openPanel(id);
+    return;
+  }
+  bookGoToId(id);
+}
+function renderBookItem(sheet, node, ctx){
+  /* ctx: {chapterLabel, section, pageNo, totalPages, terms, excerptPos} */
+  var terms = ctx.terms || [];
+  var running = el('div','book-running');
+  var rl = el('span'); rl.textContent = ctx.chapterLabel || '';
+  var rr = el('span'); rr.textContent = ctx.section || bookTypeLabel(node);
+  running.appendChild(rl); running.appendChild(rr);
+  sheet.appendChild(running);
+
+  var tag = el('span','book-type-tag');
+  tag.textContent = bookTypeLabel(node) + (node.pinned ? ' ・ 📌' : '');
+  sheet.appendChild(tag);
+
+  var h = el('h3','book-item-title');
+  appendHighlighted(h, node.title || '(無題)', terms);
+  sheet.appendChild(h);
+
+  var metaBits = [];
+  if(node.kind === 'memo'){
+    if(node.learnedAt) metaBits.push(node.learnedAt);
+    if(node.learnedFrom) metaBits.push(node.learnedFrom + ' から');
+    if(node.place) metaBits.push(node.place);
+  } else if(node.kind === 'content' || node.kind === 'category'){
+    var crumb = fullBreadcrumb(node);
+    if(crumb) metaBits.push(crumb);
+  }
+  if(node.type === 'trainingMethod' && node.methodCategories && node.methodCategories.length){
+    metaBits.push(node.methodCategories.map(function(k){
+      var m = TRAINING_CATEGORIES.filter(function(c){ return c.key === k; })[0];
+      return m ? m.label : k;
+    }).join('・'));
+  }
+  if(node.type === 'treatmentMethod' && node.treatmentCategories && node.treatmentCategories.length){
+    metaBits.push(node.treatmentCategories.map(function(k){
+      var m = TREATMENT_CATEGORIES.filter(function(c){ return c.key === k; })[0];
+      return m ? m.label : k;
+    }).join('・'));
+  }
+  var meta = el('div','book-meta');
+  if(metaBits.length){
+    var mb = el('div'); mb.textContent = metaBits.join(' ・ ');
+    meta.appendChild(mb);
+  }
+  if(node.kind === 'menu' && node.causeId && nodesById[node.causeId]){
+    var causeLine = el('div');
+    causeLine.appendChild(document.createTextNode('原因：'));
+    var causeBtn = el('button','book-step-title');
+    causeBtn.type = 'button';
+    causeBtn.textContent = nodesById[node.causeId].title || '(無題)';
+    causeBtn.style.fontSize = '12.5px';
+    causeBtn.addEventListener('click', function(){ bookJumpOrPanel(node.causeId); });
+    causeLine.appendChild(causeBtn);
+    meta.appendChild(causeLine);
+  }
+  if(node.youtubeUrl){
+    var yt = el('a');
+    yt.href = videoUrlWithStart(node.youtubeUrl, node.videoStart || 0);
+    yt.target = '_blank'; yt.rel = 'noopener';
+    yt.textContent = '▶ 動画リンクを開く' + (node.videoStart ? '（' + formatStartSec(node.videoStart) + 'から再生）' : '');
+    var ytLine = el('div'); ytLine.appendChild(yt);
+    meta.appendChild(ytLine);
+  }
+  if(meta.childNodes.length) sheet.appendChild(meta);
+
+  var wrote = false;
+  var noteLabel = node.kind === 'memo' ? '内容'
+    : node.type === 'trainingMethod' ? 'やり方・手順'
+    : MOVEMENT_TYPES.indexOf(node.type) !== -1 ? '動作の説明'
+    : node.kind === 'category' ? '補足メモ' : '本文';
+  if(bookField(sheet, noteLabel, node.note, terms)) wrote = true;
+  if(MOVEMENT_TYPES.indexOf(node.type) !== -1 || node.type === 'classification' ||
+     (node.kind === 'category' && node.category === 'general' && node.catLevel === 'injury')){
+    DETAIL_FIELD_DEFS.forEach(function(fd){
+      var v = node[fd.key];
+      if(fd.key === 'causeText' && !v){
+        var legacy = [node.rationaleText, node.anatomyText, node.physiologyText].filter(Boolean);
+        if(legacy.length) v = legacy.join('\n\n');
+      }
+      if(bookField(sheet, fd.label, v, terms)) wrote = true;
+    });
+  }
+  if(bookField(sheet, PROCEDURE_FIELD_DEF.label, node[PROCEDURE_FIELD_DEF.key], terms)) wrote = true;
+  if(node.type === 'treatmentMethod'){
+    var anyFilled = TREATMENT_FIELD_DEFS.some(function(fd){ return node[fd.key]; });
+    TREATMENT_FIELD_DEFS.forEach(function(fd){
+      var v = node[fd.key];
+      if(!v && !anyFilled && node.note && fd.key === 'treatmentEffect') v = null; /* 本文に表示済み */
+      if(bookField(sheet, fd.label, v, terms)) wrote = true;
+    });
+  }
+  if(node.type === 'diseaseInfo'){
+    DISEASE_FIELD_DEFS.forEach(function(fd){
+      if(bookField(sheet, fd.label, node[fd.key], terms)) wrote = true;
+    });
+  }
+  if(node.classifications && node.classifications.length){
+    if(bookField(sheet, '分類', node.classifications.join('、'), terms)) wrote = true;
+  }
+  if(node.kind === 'menu'){
+    var steps = Array.isArray(node.steps) ? node.steps : [];
+    if(steps.length){
+      wrote = true;
+      var sf = el('div','book-field');
+      var sl = el('div','book-field-label'); sl.textContent = '構成';
+      sf.appendChild(sl);
+      var itemIdx = 0;
+      steps.forEach(function(st){
+        if(st.k === 'stage'){
+          var srow = el('div','book-step-stage');
+          appendHighlighted(srow, st.label || '段階', terms);
+          sf.appendChild(srow);
+          return;
+        }
+        itemIdx++;
+        var target = st.id ? nodesById[st.id] : null;
+        var row = el('div','book-step');
+        var idx = el('span','book-step-idx'); idx.textContent = itemIdx;
+        row.appendChild(idx);
+        var main = el('div','book-step-main');
+        var tt = el('button','book-step-title'); tt.type = 'button';
+        appendHighlighted(tt, target ? (target.title || '(無題)') : '(削除された項目)', terms);
+        if(target) tt.addEventListener('click', function(tid){ return function(){ bookJumpOrPanel(tid); }; }(target.id));
+        main.appendChild(tt);
+        if(st.note){
+          var nt = el('div','book-step-note');
+          appendHighlighted(nt, st.note, terms);
+          main.appendChild(nt);
+        }
+        row.appendChild(main);
+        sf.appendChild(row);
+      });
+      sheet.appendChild(sf);
+    }
+  }
+  if(MOVEMENT_TYPES.indexOf(node.type) !== -1){
+    var myMenus = Object.keys(nodesById).map(function(id){ return nodesById[id]; })
+      .filter(function(n){ return n.kind === 'menu' && n.causeId === node.id; })
+      .sort(function(a, b){ return (a.createdAt||0) - (b.createdAt||0); });
+    if(myMenus.length){
+      wrote = true;
+      var mf = el('div','book-field');
+      var ml = el('div','book-field-label'); ml.textContent = 'この原因へのメニュー';
+      mf.appendChild(ml);
+      myMenus.forEach(function(mn){
+        var cnt = (mn.steps || []).filter(function(s){ return s.k === 'item'; }).length;
+        var b = el('button','book-ref'); b.type = 'button';
+        var sm = el('small'); sm.textContent = 'メニュー';
+        b.appendChild(sm);
+        b.appendChild(document.createTextNode((mn.title || '(無題)') + '（練習法' + cnt + '件）'));
+        b.addEventListener('click', function(mid){ return function(){ bookJumpOrPanel(mid); }; }(mn.id));
+        mf.appendChild(b);
+      });
+      sheet.appendChild(mf);
+    }
+  }
+  if(node.logs && node.logs.length){
+    wrote = true;
+    var lf = el('div','book-field');
+    var ll = el('div','book-field-label'); ll.textContent = '実践メモ';
+    lf.appendChild(ll);
+    node.logs.forEach(function(lg){
+      var item = el('div','book-log');
+      var d = el('div','book-log-date'); d.textContent = lg.date || '';
+      item.appendChild(d);
+      bookAppendText(item, lg.text || '', terms);
+      lf.appendChild(item);
+    });
+    sheet.appendChild(lf);
+  }
+  (node.media || []).forEach(function(m, i){
+    wrote = true;
+    var fig = el('figure','book-figure');
+    var mediaEl;
+    if(m.kind === 'video'){
+      mediaEl = el('video'); mediaEl.src = m.dataUrl; mediaEl.controls = true;
+    } else {
+      mediaEl = el('img'); mediaEl.src = m.dataUrl; mediaEl.loading = 'lazy'; mediaEl.alt = '';
+    }
+    mediaEl.addEventListener('click', function(mm){ return function(){ openMediaViewer(mm); }; }(m));
+    fig.appendChild(mediaEl);
+    var cap = el('figcaption'); cap.textContent = '図' + (i + 1);
+    fig.appendChild(cap);
+    sheet.appendChild(fig);
+  });
+  if(!wrote){
+    var empty = el('div','book-empty');
+    empty.textContent = '（本文はまだ書かれていません）';
+    sheet.appendChild(empty);
+  }
+  if(node.tags && node.tags.length){
+    var tagRow = el('div','book-tags');
+    node.tags.forEach(function(tg){
+      var c = el('button','book-tag'); c.type = 'button';
+      c.textContent = '#' + tg;
+      c.addEventListener('click', function(t){ return function(){
+        searchTagFilter = [t];
+        bookExcerpt = null;
+        switchPage('search');
+      }; }(tg));
+      tagRow.appendChild(c);
+    });
+    sheet.appendChild(tagRow);
+  }
+  var relNodes = (node.relatedIds || []).map(function(r){ return nodesById[r]; }).filter(Boolean);
+  if(relNodes.length){
+    var foot = el('div','book-foot');
+    var fl = el('div','book-foot-label'); fl.textContent = '参 照';
+    foot.appendChild(fl);
+    relNodes.forEach(function(rn){
+      var b = el('button','book-ref'); b.type = 'button';
+      var sm = el('small'); sm.textContent = bookTypeLabel(rn);
+      b.appendChild(sm);
+      appendHighlighted(b, rn.title || '(無題)', terms);
+      b.addEventListener('click', function(rid){ return function(){ bookJumpOrPanel(rid); }; }(rn.id));
+      foot.appendChild(b);
+    });
+    sheet.appendChild(foot);
+  }
+  var actions = el('div','book-actions');
+  var editBtn = el('button','book-action-btn'); editBtn.type = 'button';
+  editBtn.textContent = '✏️ 編集・詳細';
+  editBtn.addEventListener('click', function(){ openPanel(node.id); });
+  actions.appendChild(editBtn);
+  var marked = loadBookmarks().indexOf(node.id) !== -1;
+  var bmBtn = el('button','book-action-btn' + (marked ? ' active' : '')); bmBtn.type = 'button';
+  bmBtn.textContent = marked ? '🔖 しおりを外す' : '🔖 しおりを挟む';
+  bmBtn.addEventListener('click', function(){ toggleBookmark(node.id); });
+  actions.appendChild(bmBtn);
+  if(node.kind !== 'category'){
+    var pinBtn = el('button','book-action-btn' + (node.pinned ? ' active' : '')); pinBtn.type = 'button';
+    pinBtn.textContent = node.pinned ? '📌 ピン留め中' : '📌 ピン留め';
+    pinBtn.addEventListener('click', function(){
+      node.pinned = !node.pinned;
+      persistLocalCache();
+      renderBook();
+    });
+    actions.appendChild(pinBtn);
+  }
+  sheet.appendChild(actions);
+
+  var pno = el('div','book-pageno');
+  pno.textContent = ctx.excerptPos
+    ? ('抜粋 ' + ctx.excerptPos + (ctx.pageNo ? ' ・ 本編 ― ' + ctx.pageNo + ' ―' : ''))
+    : ('― ' + ctx.pageNo + ' ―');
+  sheet.appendChild(pno);
+}
+/* ---- 画面描画 ---- */
+function renderBook(){
+  var sheet = $('#book-sheet');
+  if(!sheet) return;
+  buildBook();
+  sheet.innerHTML = '';
+  var context = $('#book-context');
+  var prevBtn = $('#book-prev'), nextBtn = $('#book-next');
+  var jumpWrap = $('#book-page-jump');
+  var edgePrev = $('#book-edge-prev'), edgeNext = $('#book-edge-next');
+  var backBtn = $('#book-back-search');
+  var total = bookTotalPages();
+
+  if(bookExcerpt){
+    var entry = bookExcerpt.entries[bookExcerpt.index];
+    var node = entry ? nodesById[entry.id] : null;
+    if(backBtn) backBtn.hidden = false;
+    if(context) context.textContent = bookExcerpt.label +
+      '（完全一致' + bookExcerpt.exactCount + '件・ゆれあり' + bookExcerpt.fuzzyCount + '件）' +
+      (entry && !entry.exact ? ' ・ ゆれあり' : ' ・ 完全一致');
+    if(jumpWrap) jumpWrap.style.visibility = 'hidden';
+    if(prevBtn) prevBtn.disabled = bookExcerpt.index <= 0;
+    if(nextBtn) nextBtn.disabled = bookExcerpt.index >= bookExcerpt.entries.length - 1;
+    if(edgePrev) edgePrev.hidden = false;
+    if(edgeNext) edgeNext.hidden = false;
+    var paper = el('div','book-sheet-paper');
+    if(node){
+      var idx = bookPageIndexOfId(node.id);
+      var pg = idx >= 0 ? bookPages[idx] : null;
+      renderBookItem(paper, node, {
+        chapterLabel: pg ? pg.chapter.label : '抜粋集',
+        section: pg ? pg.section : '',
+        pageNo: pg ? pg.pageNo : null,
+        terms: entry.terms,
+        excerptPos: (bookExcerpt.index + 1) + ' / ' + bookExcerpt.entries.length
+      });
+      if(node.kind === 'content') recordRecent(node.id);
+    } else {
+      paper.textContent = 'この項目は削除されています。';
+    }
+    sheet.appendChild(paper);
+    var sc1 = $('#book-scroll'); if(sc1) sc1.scrollTop = 0;
+    updateBookToolbar();
+    return;
+  }
+  if(backBtn) backBtn.hidden = true;
+
+  if(bookScreen === 'cover'){
+    if(context) context.textContent = '表紙';
+    if(jumpWrap) jumpWrap.style.visibility = 'hidden';
+    if(prevBtn) prevBtn.disabled = true;
+    if(nextBtn) nextBtn.disabled = !bookPages.length;
+    if(edgePrev) edgePrev.hidden = true;
+    if(edgeNext) edgeNext.hidden = true;
+    var counts = { trainingMethod:0, learningMemo:0, menu:0, treatmentMethod:0, diseaseInfo:0, movement:0, knowledge:0 };
+    Object.keys(nodesById).forEach(function(id){
+      var n = nodesById[id];
+      if(n.type === 'trainingMethod') counts.trainingMethod++;
+      else if(n.type === 'learningMemo') counts.learningMemo++;
+      else if(n.type === 'menu') counts.menu++;
+      else if(n.type === 'treatmentMethod') counts.treatmentMethod++;
+      else if(n.type === 'diseaseInfo') counts.diseaseInfo++;
+      else if(MOVEMENT_TYPES.indexOf(n.type) !== -1) counts.movement++;
+      else if(n.kind === 'knowledge') counts.knowledge++;
+    });
+    var cover = el('div','book-cover');
+    var sub = el('div','book-cover-sub'); sub.textContent = 'ATHLETE CARE NOTEBOOK';
+    cover.appendChild(sub);
+    var title = el('h2'); title.innerHTML = 'からだの<br>備忘録';
+    cover.appendChild(title);
+    cover.appendChild(el('div','book-cover-rule'));
+    var author = el('div','book-cover-author'); author.textContent = '今野颯大';
+    cover.appendChild(author);
+    var cnt = el('div','book-cover-counts');
+    cnt.textContent = '全 ' + Object.keys(nodesById).length.toLocaleString() + ' 項目 ／ ' + total.toLocaleString() + ' ページ';
+    var cnt2 = el('div');
+    cnt2.textContent = '競技動作 ' + counts.movement + ' ・ 練習法 ' + counts.trainingMethod +
+      ' ・ 疾患 ' + counts.diseaseInfo + ' ・ 治療法 ' + counts.treatmentMethod +
+      ' ・ メニュー ' + counts.menu + ' ・ 学びメモ ' + counts.learningMemo + ' ・ 基礎 ' + counts.knowledge;
+    cnt.appendChild(cnt2);
+    cover.appendChild(cnt);
+    sheet.appendChild(cover);
+
+    var actions = el('div','book-cover-actions');
+    var tocBtn = el('button','book-big-btn'); tocBtn.type = 'button';
+    tocBtn.textContent = '目次を開く';
+    tocBtn.addEventListener('click', function(){ bookScreen = 'toc'; renderBook(); });
+    actions.appendChild(tocBtn);
+    var lastId = null;
+    try{ lastId = localStorage.getItem(BOOK_POS_KEY); }catch(e){}
+    if(lastId && nodesById[lastId]){
+      var contBtn = el('button','book-sub-btn'); contBtn.type = 'button';
+      contBtn.appendChild(document.createTextNode('📖 続きを読む'));
+      var cs = el('small'); cs.textContent = nodesById[lastId].title || '(無題)';
+      contBtn.appendChild(cs);
+      contBtn.addEventListener('click', function(){ bookGoToId(lastId); });
+      actions.appendChild(contBtn);
+    }
+    var recent = loadRecentIds().map(function(id){ return nodesById[id]; })
+      .filter(function(n){ return n && n.kind === 'content'; });
+    if(recent.length){
+      var recBtn = el('button','book-sub-btn'); recBtn.type = 'button';
+      recBtn.appendChild(document.createTextNode('読みかけ（最近見た）'));
+      var rs = el('small');
+      rs.textContent = recent.map(function(n){ return n.title || '(無題)'; }).join(' ／ ');
+      recBtn.appendChild(rs);
+      recBtn.addEventListener('click', function(){ bookGoToId(recent[0].id); });
+      actions.appendChild(recBtn);
+    }
+    var bmCount = loadBookmarks().length;
+    var bmBtn = el('button','book-sub-btn'); bmBtn.type = 'button';
+    bmBtn.textContent = '🔖 しおり（' + bmCount + '件）';
+    bmBtn.addEventListener('click', function(){ bookScreen = 'bookmarks'; renderBook(); });
+    actions.appendChild(bmBtn);
+    var listBtn = el('button','book-sub-btn'); listBtn.type = 'button';
+    listBtn.textContent = '一覧表示で開く（従来の画面）';
+    listBtn.addEventListener('click', function(){ exitBookToList(); });
+    actions.appendChild(listBtn);
+    sheet.appendChild(actions);
+  }
+  else if(bookScreen === 'toc'){
+    if(context) context.textContent = '目次（全' + total.toLocaleString() + 'ページ）';
+    if(jumpWrap) jumpWrap.style.visibility = 'visible';
+    if(prevBtn) prevBtn.disabled = true;
+    if(nextBtn) nextBtn.disabled = !bookPages.length;
+    if(edgePrev) edgePrev.hidden = true;
+    if(edgeNext) edgeNext.hidden = true;
+    var tocPaper = el('div','book-sheet-paper');
+    var tocTitle = el('div','book-toc-title'); tocTitle.textContent = '目 次';
+    tocPaper.appendChild(tocTitle);
+    tocPaper.appendChild(el('div','book-toc-rule'));
+    bookChapters.forEach(function(ch, ci){
+      var row = el('button','book-toc-chapter'); row.type = 'button';
+      var lbl = el('span');
+      lbl.textContent = '第' + (KANJI_NUM[ci] || (ci + 1)) + '章　' + ch.label;
+      row.appendChild(lbl);
+      row.appendChild(el('span','book-toc-dots'));
+      var pg = el('span','book-toc-page');
+      pg.textContent = ch.firstPage + '–' + ch.lastPage + '（' + ch.count + '件）';
+      row.appendChild(pg);
+      row.addEventListener('click', function(di){ return function(){ bookGoToIndex(di); }; }(ch.dividerIndex));
+      tocPaper.appendChild(row);
+      ch.sections.forEach(function(s){
+        var srow = el('button','book-toc-section'); srow.type = 'button';
+        var sl = el('span'); sl.textContent = s.label;
+        srow.appendChild(sl);
+        srow.appendChild(el('span','book-toc-dots'));
+        var sp = el('span','book-toc-page');
+        sp.textContent = s.firstPage + '（' + s.count + '件）';
+        srow.appendChild(sp);
+        srow.addEventListener('click', function(fi){ return function(){ bookGoToIndex(fi); }; }(s.firstIndex));
+        tocPaper.appendChild(srow);
+      });
+    });
+    sheet.appendChild(tocPaper);
+  }
+  else if(bookScreen === 'bookmarks'){
+    if(context) context.textContent = 'しおり';
+    if(jumpWrap) jumpWrap.style.visibility = 'hidden';
+    if(prevBtn) prevBtn.disabled = true;
+    if(nextBtn) nextBtn.disabled = true;
+    if(edgePrev) edgePrev.hidden = true;
+    if(edgeNext) edgeNext.hidden = true;
+    var bmPaper = el('div','book-sheet-paper');
+    var bmTitle = el('div','book-toc-title'); bmTitle.textContent = 'しおり';
+    bmPaper.appendChild(bmTitle);
+    bmPaper.appendChild(el('div','book-toc-rule'));
+    var marks = loadBookmarks();
+    if(!marks.length){
+      var none = el('div','book-empty');
+      none.textContent = 'まだしおりがありません。本文ページの「🔖 しおりを挟む」で挟めます。';
+      bmPaper.appendChild(none);
+    }
+    marks.forEach(function(id){
+      var n = nodesById[id];
+      if(!n) return;
+      var idx = bookPageIndexOfId(id);
+      var row = el('div','book-bm-row');
+      var t = el('button','book-bm-title'); t.type = 'button';
+      t.textContent = n.title || '(無題)';
+      t.addEventListener('click', function(mid){ return function(){ bookGoToId(mid); }; }(id));
+      row.appendChild(t);
+      var pg = el('span','book-bm-page');
+      pg.textContent = (idx >= 0 ? 'p.' + bookPages[idx].pageNo : '') + ' ・ ' + bookTypeLabel(n);
+      row.appendChild(pg);
+      var del = el('button','book-bm-del'); del.type = 'button'; del.textContent = '✕';
+      del.setAttribute('aria-label', 'しおりを外す');
+      del.addEventListener('click', function(mid){ return function(){
+        saveBookmarks(loadBookmarks().filter(function(x){ return x !== mid; }));
+        renderBook();
+      }; }(id));
+      row.appendChild(del);
+      bmPaper.appendChild(row);
+    });
+    sheet.appendChild(bmPaper);
+  }
+  else { /* page */
+    if(bookCurrentId){
+      var curIdx = bookPageIndexOfId(bookCurrentId);
+      if(curIdx >= 0) bookIndex = curIdx;
+    }
+    bookIndex = Math.max(0, Math.min(bookIndex, bookPages.length - 1));
+    var page = bookPages[bookIndex];
+    if(jumpWrap) jumpWrap.style.visibility = 'visible';
+    if(prevBtn) prevBtn.disabled = bookIndex <= 0;
+    if(nextBtn) nextBtn.disabled = bookIndex >= bookPages.length - 1;
+    if(edgePrev) edgePrev.hidden = false;
+    if(edgeNext) edgeNext.hidden = false;
+    var input = $('#book-page-input');
+    var totalEl = $('#book-page-total');
+    if(totalEl) totalEl.textContent = '/ ' + total.toLocaleString() + ' ページ';
+    var paper2 = el('div','book-sheet-paper');
+    if(!page){
+      paper2.textContent = 'まだ項目がありません。';
+      if(context) context.textContent = '';
+    } else if(page.kind === 'divider'){
+      bookCurrentId = null;
+      var ci2 = bookChapters.indexOf(page.chapter);
+      if(context) context.textContent = page.chapter.label + '（章扉）';
+      if(input) input.value = page.chapter.firstPage;
+      var div = el('div','book-divider');
+      var num = el('div','book-divider-num');
+      num.textContent = '第' + (KANJI_NUM[ci2] || (ci2 + 1)) + '章';
+      div.appendChild(num);
+      var dt = el('div','book-divider-title'); dt.textContent = page.chapter.label;
+      div.appendChild(dt);
+      div.appendChild(el('div','book-toc-rule'));
+      var dc = el('div','book-divider-count');
+      dc.textContent = page.chapter.count + '件 ・ p.' + page.chapter.firstPage + '–' + page.chapter.lastPage;
+      div.appendChild(dc);
+      paper2.appendChild(div);
+    } else {
+      var node2 = nodesById[page.id];
+      bookCurrentId = page.id;
+      try{ localStorage.setItem(BOOK_POS_KEY, page.id); }catch(e){}
+      if(context) context.textContent = page.chapter.label + (page.section ? ' › ' + page.section : '');
+      if(input) input.value = page.pageNo;
+      if(node2){
+        renderBookItem(paper2, node2, {
+          chapterLabel: page.chapter.label, section: page.section,
+          pageNo: page.pageNo, terms: []
+        });
+        if(node2.kind === 'content') recordRecent(node2.id);
+      } else {
+        paper2.textContent = 'この項目は削除されています。';
+      }
+    }
+    sheet.appendChild(paper2);
+    var sc2 = $('#book-scroll'); if(sc2) sc2.scrollTop = 0;
+  }
+  updateBookToolbar();
+}
+function updateBookToolbar(){
+  var map = { cover:'book-tool-cover', toc:'book-tool-toc', bookmarks:'book-tool-bookmarks' };
+  Object.keys(map).forEach(function(k){
+    var b = document.getElementById(map[k]);
+    if(b) b.classList.toggle('active', !bookExcerpt && bookScreen === k);
+  });
+}
+function bindBookUI(){
+  var bookBtn = $('#book-btn');
+  if(bookBtn) bookBtn.addEventListener('click', function(){ enterBook('cover'); });
+  var coverBtn = $('#book-tool-cover');
+  if(coverBtn) coverBtn.addEventListener('click', function(){
+    if(bookExcerpt){ closeExcerpt(); }
+    bookOpen = true; bookScreen = 'cover';
+    if(currentPage !== 'browse') switchPage('browse'); else { showBookView(); renderBook(); }
+  });
+  var tocBtn = $('#book-tool-toc');
+  if(tocBtn) tocBtn.addEventListener('click', function(){
+    if(bookExcerpt){ closeExcerpt(); }
+    bookOpen = true; bookScreen = 'toc';
+    if(currentPage !== 'browse') switchPage('browse'); else { showBookView(); renderBook(); }
+  });
+  var bmBtn = $('#book-tool-bookmarks');
+  if(bmBtn) bmBtn.addEventListener('click', function(){
+    if(bookExcerpt){ closeExcerpt(); }
+    bookOpen = true; bookScreen = 'bookmarks';
+    if(currentPage !== 'browse') switchPage('browse'); else { showBookView(); renderBook(); }
+  });
+  var listBtn = $('#book-tool-list');
+  if(listBtn) listBtn.addEventListener('click', function(){ exitBookToList(); });
+  var backBtn = $('#book-back-search');
+  if(backBtn) backBtn.addEventListener('click', function(){ closeExcerpt(); });
+  var prevBtn = $('#book-prev');
+  if(prevBtn) prevBtn.addEventListener('click', function(){
+    if(bookExcerpt || bookScreen === 'page') bookStep(-1);
+  });
+  var nextBtn = $('#book-next');
+  if(nextBtn) nextBtn.addEventListener('click', function(){
+    if(bookExcerpt || bookScreen === 'page') bookStep(1);
+    else if(bookScreen === 'cover'){ bookScreen = 'toc'; renderBook(); }
+    else if(bookScreen === 'toc' && bookPages.length){ bookGoToIndex(0); }
+  });
+  var edgePrev = $('#book-edge-prev');
+  if(edgePrev) edgePrev.addEventListener('click', function(){ bookStep(-1); });
+  var edgeNext = $('#book-edge-next');
+  if(edgeNext) edgeNext.addEventListener('click', function(){ bookStep(1); });
+  var input = $('#book-page-input');
+  if(input){
+    input.addEventListener('change', function(){
+      var n = parseInt(input.value, 10);
+      if(!isNaN(n)) bookJumpToPageNo(n);
+      renderBook();
+    });
+    input.addEventListener('keydown', function(ev){
+      if(ev.key === 'Enter'){ ev.preventDefault(); input.blur(); }
+    });
+  }
+  document.addEventListener('keydown', function(ev){
+    if($('#book-view').hidden) return;
+    if($('#detail-panel').classList.contains('open')) return;
+    var t = ev.target;
+    if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+    if(ev.key === 'ArrowLeft') bookStep(-1);
+    else if(ev.key === 'ArrowRight') bookStep(1);
+  });
+}
+/* テスト・診断用フック */
+window.__emaBook = {
+  state: function(){
+    return { open:bookOpen, screen:bookScreen, index:bookIndex,
+             totalPages:bookTotalPages(), chapters:bookChapters.map(function(c){
+               return { label:c.label, count:c.count, firstPage:c.firstPage, lastPage:c.lastPage,
+                        sections:c.sections.map(function(s){ return { label:s.label, count:s.count, firstPage:s.firstPage }; }) };
+             }),
+             excerpt: bookExcerpt ? { index:bookExcerpt.index, total:bookExcerpt.entries.length,
+                                      exact:bookExcerpt.exactCount, fuzzy:bookExcerpt.fuzzyCount } : null,
+             bookmarks: loadBookmarks() };
+  },
+  goToId: bookGoToId,
+  goToPage: bookJumpToPageNo,
+  step: bookStep
+};
+
 /* ===================== global UI bindings ===================== */
 function bindUI(){
+  bindBookUI();
   var searchTimer;
   $('#search-input').addEventListener('input', function(ev){
     clearTimeout(searchTimer);
@@ -4339,6 +5323,9 @@ function applyMainTab(tab){
   document.querySelectorAll('.main-tab').forEach(function(b){ b.classList.toggle('active', b.dataset.mainTab === tab); });
 }
 function switchMainTab(tab){
+  bookOpen = false;
+  bookExcerpt = null;
+  hideBookView();
   if(tab === mainTab){ renderListView(); return; }
   applyMainTab(tab);
   renderListView();
@@ -4418,6 +5405,7 @@ function buildCardRow(n){
   return row;
 }
 function renderCardList(kind){
+  if(bookOpen && currentPage !== 'search'){ showBookView(); renderBook(); return; }
   var lv = $('#list-view'); if(lv) lv.hidden = true;
   var cv = $('#card-view'); if(cv) cv.hidden = false;
   var isMemo = kind === 'memo';
