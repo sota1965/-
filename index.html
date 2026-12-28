@@ -1138,6 +1138,41 @@ input[type=text],input[type=number],input[type=date],.field-group textarea,.fiel
   .book-field p{font-size:14.5px;}
   #book-scroll{padding:12px 8px 24px;}
 }
+/* ===================== v6.19: 目次展開＋本表示中の上部省略 ===================== */
+/* 本ビュー中は既存の上部UI（トップバー・閲覧/検索タブ・種目タブ）を隠し、紙面を主役に。
+   検索・一覧・目次・しおり・表紙は本ツールバーから到達できる。 */
+body.book-mode #topbar,
+body.book-mode #page-tabs,
+body.book-mode #main-tabs{display:none !important;}
+/* 本ツールバー自体も細く */
+.book-toolbar{padding:calc(5px + env(safe-area-inset-top)) 8px 5px;gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;}
+.book-toolbar::-webkit-scrollbar{display:none;}
+.book-tool-btn{padding:4px 10px;font-size:12px;}
+.book-context{font-size:11.5px;}
+#book-scroll{padding-top:10px;}
+/* 目次展開 */
+.book-toc-hint{font-family:var(--font-body);font-size:11.5px;color:#8a7a5c;line-height:1.7;margin:-8px 0 12px;text-align:center;}
+.book-toc-filter{margin:0 0 10px;}
+#book-toc-filter-input{width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #c4b48d;border-radius:999px;background:#fffdf6;color:#2b2620;font-size:14px;font-family:var(--font-body);}
+.book-toc-filter-note{font-family:var(--font-body);font-size:11.5px;color:#8a7a5c;margin:4px 0 8px;}
+.book-toc-chapter-wrap,.book-toc-section-wrap{display:flex;align-items:baseline;gap:2px;}
+.book-toc-chapter-wrap .book-toc-chapter{flex:1 1 auto;min-width:0;}
+.book-toc-section-wrap{margin-left:14px;}
+.book-toc-section-wrap .book-toc-section{flex:1 1 auto;min-width:0;padding-left:2px;}
+.book-toc-expand{flex:0 0 auto;width:30px;height:30px;background:none;border:none;cursor:pointer;color:#7a6a4a;font-size:12px;padding:0;border-radius:8px;-webkit-tap-highlight-color:transparent;}
+.book-toc-expand:active{background:rgba(35,70,54,.10);}
+.book-toc-item{display:flex;align-items:baseline;gap:7px;width:100%;text-align:left;background:none;border:none;cursor:pointer;font-family:inherit;color:#3d362b;font-size:13.5px;line-height:1.65;padding:4px 2px 4px 34px;word-break:break-word;}
+.book-toc-item.in-section{padding-left:62px;}
+.book-toc-item.in-filter{padding-left:2px;flex-wrap:wrap;}
+.book-toc-item:active{background:rgba(35,70,54,.08);}
+.book-toc-item-title{min-width:0;}
+.book-toc-item-chapter{flex:0 0 100%;font-family:var(--font-body);font-size:10.5px;color:#a08c64;}
+.book-toc-more{display:block;margin:6px 0 10px 34px;background:none;border:1px solid #c4b48d;border-radius:999px;cursor:pointer;color:#7a6a4a;font-family:var(--font-body);font-size:12px;font-weight:700;padding:6px 14px;}
+@media (max-width:480px){
+  .book-toc-item{padding-left:30px;font-size:13px;}
+  .book-toc-item.in-section{padding-left:52px;}
+  .book-context{max-width:84px;}
+}
 </style>
 </head>
 <body>
@@ -1204,6 +1239,7 @@ input[type=text],input[type=number],input[type=date],.field-group textarea,.fiel
       <button type="button" class="book-tool-btn" id="book-tool-cover">表紙</button>
       <button type="button" class="book-tool-btn" id="book-tool-toc">目次</button>
       <button type="button" class="book-tool-btn" id="book-tool-bookmarks">🔖 しおり</button>
+      <button type="button" class="book-tool-btn" id="book-tool-search">🔍 検索</button>
       <span class="book-context" id="book-context"></span>
       <button type="button" class="book-tool-btn" id="book-tool-list">一覧表示</button>
     </div>
@@ -1339,7 +1375,7 @@ var IN_IFRAME = (function(){
 })();
 
 /* ===================== constants ===================== */
-var APP_VERSION = 'v6.18';
+var APP_VERSION = 'v6.19';
 var TYPE_META = {
   movementGood:  { label:'良い動作',   cssVar:'--accent-movement-good' },
   movementError: { label:'動作エラー', cssVar:'--accent-movement-error' },
@@ -4358,7 +4394,7 @@ function switchView(view){
   else { renderListView(); }
 }
 
-/* ===================== v6.18: 本風デザイン（表紙・目次・本文・しおり・抜粋集） =====================
+/* ===================== v6.19: 本風デザイン（表紙・目次展開・本文・しおり・抜粋集・上部省略） =====================
    既存機能はそのまま。本ビューは閲覧側の入口として重ね、一覧表示・詳細パネル・
    検索・メニュー表など従来の画面へはいつでも戻れる。 */
 var bookOpen = true;            /* 起動時は表紙が入口 */
@@ -4369,6 +4405,9 @@ var bookIndex = 0;              /* bookPages 内の位置 */
 var bookCurrentId = null;
 var bookExcerpt = null;         /* {entries:[{id,exact,terms}], index, label, exactCount, fuzzyCount} */
 var lastSearchEntries = [];     /* 直近の検索結果（完全一致→ゆれあり順、表示上限なし） */
+var bookTocExpanded = {};       /* 目次の展開状態: 章key / 章key|節label -> true */
+var bookTocShown = {};          /* 目次項目の表示件数（多い章は100件ずつ） */
+var bookTocFilter = '';         /* 目次内フィルター文字列 */
 var BOOKMARK_KEY = 'ema_bookmarks_v1';
 var BOOK_POS_KEY = 'ema_book_pos_v1';
 var KANJI_NUM = ['一','二','三','四','五','六','七','八','九','十','十一','十二'];
@@ -4478,17 +4517,20 @@ function buildBook(){
     if(!ch.items.length) return;
     var out = { key:ch.key, label:ch.label, count:ch.items.length,
                 dividerIndex:bookPages.length, firstPage:pageNo + 1,
-                lastPage:pageNo + ch.items.length, sections:[] };
+                lastPage:pageNo + ch.items.length, sections:[], items:[] };
     bookPages.push({ kind:'divider', chapter:out });
     var itemStartIndex = bookPages.length;
     ch.items.forEach(function(it){
       pageNo++;
-      bookPages.push({ kind:'item', id:it.id, chapter:out, section:it.section, pageNo:pageNo });
+      var pg = { kind:'item', id:it.id, chapter:out, section:it.section, pageNo:pageNo };
+      bookPages.push(pg);
+      out.items.push({ id:it.id, section:it.section, pageNo:pageNo, index:bookPages.length - 1 });
     });
     ch.sections.forEach(function(s){
       out.sections.push({ label:s.label, count:s.count,
         firstPage:out.firstPage + s.firstItemPos,
-        firstIndex:itemStartIndex + s.firstItemPos });
+        firstIndex:itemStartIndex + s.firstItemPos,
+        items:out.items.filter(function(it){ return it.section === s.label; }) });
     });
     bookChapters.push(out);
   });
@@ -4506,11 +4548,13 @@ function bookTotalPages(){
   return n;
 }
 function showBookView(){
+  document.body.classList.add('book-mode');
   var bv = $('#book-view'); if(bv) bv.hidden = false;
   var lv = $('#list-view'); if(lv) lv.hidden = true;
   var cv = $('#card-view'); if(cv) cv.hidden = true;
 }
 function hideBookView(){
+  document.body.classList.remove('book-mode');
   var bv = $('#book-view'); if(bv) bv.hidden = true;
 }
 function exitBookToList(){
@@ -4876,6 +4920,144 @@ function renderBookItem(sheet, node, ctx){
     : ('― ' + ctx.pageNo + ' ―');
   sheet.appendChild(pno);
 }
+
+/* ---- 目次（展開して項目へ直接ジャンプ） ---- */
+function bookTocItemRow(item, cls){
+  var n = nodesById[item.id];
+  var row = el('button','book-toc-item' + (cls ? ' ' + cls : '')); row.type = 'button';
+  row.dataset.pageNo = item.pageNo;
+  var lbl = el('span','book-toc-item-title');
+  lbl.textContent = n ? (n.title || '(無題)') : '(削除された項目)';
+  row.appendChild(lbl);
+  row.appendChild(el('span','book-toc-dots'));
+  var pg = el('span','book-toc-page'); pg.textContent = item.pageNo;
+  row.appendChild(pg);
+  row.addEventListener('click', function(idx){ return function(){ bookGoToIndex(idx); }; }(item.index));
+  return row;
+}
+function bookTocAppendItems(parent, key, items, cls){
+  var shown = bookTocShown[key] || 100;
+  items.slice(0, shown).forEach(function(item){ parent.appendChild(bookTocItemRow(item, cls)); });
+  if(items.length > shown){
+    var more = el('button','book-toc-more'); more.type = 'button';
+    more.textContent = 'さらに表示（残り' + (items.length - shown) + '件）';
+    more.addEventListener('click', function(){
+      bookTocShown[key] = shown + 100;
+      var list = document.getElementById('book-toc-list');
+      if(list) fillBookTocList(list);
+    });
+    parent.appendChild(more);
+  }
+}
+function bookTocExpandBtn(key, label){
+  var open = !!bookTocExpanded[key];
+  var b = el('button','book-toc-expand'); b.type = 'button';
+  b.textContent = open ? '▼' : '▶';
+  b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  b.setAttribute('aria-label', label + (open ? 'を閉じる' : 'を開く'));
+  b.addEventListener('click', function(){
+    bookTocExpanded[key] = !bookTocExpanded[key];
+    var list = document.getElementById('book-toc-list');
+    if(list) fillBookTocList(list);
+  });
+  return b;
+}
+function fillBookTocList(list){
+  list.innerHTML = '';
+  var q = bookTocFilter.trim().toLowerCase();
+  if(q){
+    var matches = [];
+    bookChapters.forEach(function(ch){
+      ch.items.forEach(function(item){
+        var n = nodesById[item.id];
+        if(n && (n.title || '').toLowerCase().indexOf(q) !== -1){
+          matches.push({ item:item, chapter:ch });
+        }
+      });
+    });
+    var note = el('div','book-toc-filter-note');
+    note.textContent = '「' + bookTocFilter.trim() + '」を含む項目 ' + matches.length + '件' +
+      (matches.length > 100 ? '（先頭100件を表示）' : '');
+    list.appendChild(note);
+    matches.slice(0, 100).forEach(function(m){
+      var row = bookTocItemRow(m.item, 'in-filter');
+      var chLbl = el('small','book-toc-item-chapter');
+      chLbl.textContent = m.chapter.label + (m.item.section ? ' › ' + m.item.section : '');
+      row.insertBefore(chLbl, row.firstChild);
+      list.appendChild(row);
+    });
+    if(!matches.length){
+      var none = el('div','book-empty');
+      none.textContent = '目次に該当する項目がありません。本文まで探すなら🔍検索を使ってください。';
+      list.appendChild(none);
+    }
+    return;
+  }
+  bookChapters.forEach(function(ch, ci){
+    var wrap = el('div','book-toc-chapter-wrap');
+    wrap.appendChild(bookTocExpandBtn(ch.key, ch.label));
+    var row = el('button','book-toc-chapter'); row.type = 'button';
+    var lbl = el('span');
+    lbl.textContent = '第' + (KANJI_NUM[ci] || (ci + 1)) + '章　' + ch.label;
+    row.appendChild(lbl);
+    row.appendChild(el('span','book-toc-dots'));
+    var pg = el('span','book-toc-page');
+    pg.textContent = ch.firstPage + '–' + ch.lastPage + '（' + ch.count + '件）';
+    row.appendChild(pg);
+    row.addEventListener('click', function(di){ return function(){ bookGoToIndex(di); }; }(ch.dividerIndex));
+    wrap.appendChild(row);
+    list.appendChild(wrap);
+    if(!bookTocExpanded[ch.key]) return;
+    var rootItems = ch.items.filter(function(it){ return !it.section; });
+    if(ch.sections.length && rootItems.length){
+      bookTocAppendItems(list, ch.key + '|__root', rootItems, 'in-chapter');
+    }
+    ch.sections.forEach(function(sec){
+      var skey = ch.key + '|' + sec.label;
+      var swrap = el('div','book-toc-section-wrap');
+      swrap.appendChild(bookTocExpandBtn(skey, sec.label));
+      var srow = el('button','book-toc-section'); srow.type = 'button';
+      var sl = el('span'); sl.textContent = sec.label;
+      srow.appendChild(sl);
+      srow.appendChild(el('span','book-toc-dots'));
+      var sp = el('span','book-toc-page');
+      sp.textContent = sec.firstPage + '（' + sec.count + '件）';
+      srow.appendChild(sp);
+      srow.addEventListener('click', function(fi){ return function(){ bookGoToIndex(fi); }; }(sec.firstIndex));
+      swrap.appendChild(srow);
+      list.appendChild(swrap);
+      if(bookTocExpanded[skey]){
+        bookTocAppendItems(list, skey, sec.items, 'in-section');
+      }
+    });
+    if(!ch.sections.length){
+      bookTocAppendItems(list, ch.key, ch.items, 'in-chapter');
+    }
+  });
+}
+function renderBookToc(paper){
+  var tocTitle = el('div','book-toc-title'); tocTitle.textContent = '目 次';
+  paper.appendChild(tocTitle);
+  paper.appendChild(el('div','book-toc-rule'));
+  var hint = el('div','book-toc-hint');
+  hint.textContent = '▶ で章・節を開くと項目が並び、タップでそのページへ飛べます。章名・節名タップは従来通り先頭へ。';
+  paper.appendChild(hint);
+  var filterWrap = el('div','book-toc-filter');
+  var input = el('input'); input.type = 'search';
+  input.id = 'book-toc-filter-input';
+  input.placeholder = '目次から項目名で探す';
+  input.value = bookTocFilter;
+  input.setAttribute('aria-label', '目次から項目名で探す');
+  filterWrap.appendChild(input);
+  paper.appendChild(filterWrap);
+  var list = el('div'); list.id = 'book-toc-list';
+  paper.appendChild(list);
+  fillBookTocList(list);
+  input.addEventListener('input', function(){
+    bookTocFilter = input.value;
+    fillBookTocList(list);
+  });
+}
 /* ---- 画面描画 ---- */
 function renderBook(){
   var sheet = $('#book-sheet');
@@ -5004,32 +5186,7 @@ function renderBook(){
     if(edgePrev) edgePrev.hidden = true;
     if(edgeNext) edgeNext.hidden = true;
     var tocPaper = el('div','book-sheet-paper');
-    var tocTitle = el('div','book-toc-title'); tocTitle.textContent = '目 次';
-    tocPaper.appendChild(tocTitle);
-    tocPaper.appendChild(el('div','book-toc-rule'));
-    bookChapters.forEach(function(ch, ci){
-      var row = el('button','book-toc-chapter'); row.type = 'button';
-      var lbl = el('span');
-      lbl.textContent = '第' + (KANJI_NUM[ci] || (ci + 1)) + '章　' + ch.label;
-      row.appendChild(lbl);
-      row.appendChild(el('span','book-toc-dots'));
-      var pg = el('span','book-toc-page');
-      pg.textContent = ch.firstPage + '–' + ch.lastPage + '（' + ch.count + '件）';
-      row.appendChild(pg);
-      row.addEventListener('click', function(di){ return function(){ bookGoToIndex(di); }; }(ch.dividerIndex));
-      tocPaper.appendChild(row);
-      ch.sections.forEach(function(s){
-        var srow = el('button','book-toc-section'); srow.type = 'button';
-        var sl = el('span'); sl.textContent = s.label;
-        srow.appendChild(sl);
-        srow.appendChild(el('span','book-toc-dots'));
-        var sp = el('span','book-toc-page');
-        sp.textContent = s.firstPage + '（' + s.count + '件）';
-        srow.appendChild(sp);
-        srow.addEventListener('click', function(fi){ return function(){ bookGoToIndex(fi); }; }(s.firstIndex));
-        tocPaper.appendChild(srow);
-      });
-    });
+    renderBookToc(tocPaper);
     sheet.appendChild(tocPaper);
   }
   else if(bookScreen === 'bookmarks'){
@@ -5158,6 +5315,8 @@ function bindBookUI(){
   });
   var listBtn = $('#book-tool-list');
   if(listBtn) listBtn.addEventListener('click', function(){ exitBookToList(); });
+  var searchBtn = $('#book-tool-search');
+  if(searchBtn) searchBtn.addEventListener('click', function(){ switchPage('search'); });
   var backBtn = $('#book-back-search');
   if(backBtn) backBtn.addEventListener('click', function(){ closeExcerpt(); });
   var prevBtn = $('#book-prev');
@@ -5204,7 +5363,7 @@ window.__emaBook = {
              }),
              excerpt: bookExcerpt ? { index:bookExcerpt.index, total:bookExcerpt.entries.length,
                                       exact:bookExcerpt.exactCount, fuzzy:bookExcerpt.fuzzyCount } : null,
-             bookmarks: loadBookmarks() };
+             bookmarks: loadBookmarks(), tocExpanded: Object.keys(bookTocExpanded).filter(function(k){ return bookTocExpanded[k]; }) };
   },
   goToId: bookGoToId,
   goToPage: bookJumpToPageNo,
