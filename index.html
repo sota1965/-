@@ -903,12 +903,13 @@ button{font-family:inherit;}
 
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
 
+/* v6.20: 診断ボタンは画面左上の固定配置をやめ、トップバー／本ツールバー内に置く
+   （固定だとトップバーのロゴや本ツールバーの「←検索結果へ」「表紙」と重なった） */
 #diag-btn{
-  position:fixed;left:10px;top:10px;z-index:60;
-  width:34px;height:34px;border-radius:50%;
-  border:1px solid var(--line);background:var(--card-bg);
-  font-size:15px;cursor:pointer;box-shadow:var(--shadow);
-  opacity:.7;
+  flex:0 0 auto;
+  border:1px solid var(--line);background:var(--card-bg);color:var(--ink);
+  padding:7px 11px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;
+  white-space:nowrap;
 }
 #diag-overlay{
   position:fixed;inset:0;z-index:61;
@@ -1198,6 +1199,7 @@ body.book-mode #main-tabs{display:none !important;}
     <button id="book-btn" type="button">📖 本</button>
     <button id="rel-overview-btn" class="rel-overview-btn" type="button">🔗 関連一覧</button>
     <button id="edit-mode-btn" class="edit-mode-btn" type="button">✏️ 編集モード</button>
+    <button id="diag-btn" type="button" title="診断情報">🛠</button>
   </header>
 
   <div id="page-tabs">
@@ -1241,6 +1243,7 @@ body.book-mode #main-tabs{display:none !important;}
       <button type="button" class="book-tool-btn" id="book-tool-bookmarks">🔖 しおり</button>
       <button type="button" class="book-tool-btn" id="book-tool-search">🔍 検索</button>
       <span class="book-context" id="book-context"></span>
+      <button type="button" class="book-tool-btn" id="book-diag-btn" title="診断情報">🛠</button>
       <button type="button" class="book-tool-btn" id="book-tool-list">一覧表示</button>
     </div>
     <div id="book-scroll">
@@ -1317,7 +1320,6 @@ body.book-mode #main-tabs{display:none !important;}
 
 <div class="toast" id="toast"></div>
 
-<button id="diag-btn" type="button" title="診断情報">🛠</button>
 <div id="diag-overlay">
   <div class="diag-box">
     <div class="diag-head">
@@ -1375,7 +1377,7 @@ var IN_IFRAME = (function(){
 })();
 
 /* ===================== constants ===================== */
-var APP_VERSION = 'v6.19';
+var APP_VERSION = 'v6.20';
 var TYPE_META = {
   movementGood:  { label:'良い動作',   cssVar:'--accent-movement-good' },
   movementError: { label:'動作エラー', cssVar:'--accent-movement-error' },
@@ -6290,14 +6292,17 @@ function buildDiagText(){
   return lines.join('\n');
 }
 function bindDiagUI(){
-  var btn = $('#diag-btn');
   var overlay = $('#diag-overlay');
   var text = $('#diag-text');
   var copyBtn = $('#diag-copy');
   var forceBtn = $('#diag-force');
-  btn.addEventListener('click', function(){
-    text.textContent = buildDiagText();
-    overlay.classList.add('show');
+  ['#diag-btn', '#book-diag-btn'].forEach(function(sel){
+    var btn = $(sel);
+    if(!btn) return;
+    btn.addEventListener('click', function(){
+      text.textContent = buildDiagText();
+      overlay.classList.add('show');
+    });
   });
   $('#diag-close').addEventListener('click', function(){ overlay.classList.remove('show'); });
   overlay.addEventListener('click', function(ev){ if(ev.target.id==='diag-overlay') overlay.classList.remove('show'); });
