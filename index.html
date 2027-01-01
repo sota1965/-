@@ -948,6 +948,7 @@ button{font-family:inherit;}
 .diag-backup-label{font-size:12px;color:var(--ink-soft);margin-bottom:8px;line-height:1.5;}
 #diag-export, #diag-import, #diag-compress, #diag-diff-export,
 #diag-export-file, #diag-diff-file-export, #diag-import-file,
+#diag-delete-list-file, #delete-list-backup,
 #drive-link-btn, #drive-sync-btn, #drive-unlink-btn,
 #drive-force-pull-btn, #drive-force-push-btn{
   width:100%;padding:9px;border-radius:8px;margin-top:6px;
@@ -955,6 +956,17 @@ button{font-family:inherit;}
   font-size:13px;font-weight:700;cursor:pointer;
 }
 #diag-compress:disabled, #diag-diff-export:disabled{opacity:.5;cursor:default;}
+/* v6.21: 削除リストの一括削除（確認表示つき） */
+#delete-list-preview{margin-top:10px;border:1px solid var(--danger);background:var(--card-bg);padding:10px;}
+#delete-list-summary{font-size:13px;font-weight:700;color:var(--ink);line-height:1.6;white-space:pre-line;}
+#delete-list-warning{font-size:12px;color:var(--danger);line-height:1.6;margin-top:6px;}
+#delete-list-items{margin:8px 0 0;padding-left:22px;max-height:220px;overflow-y:auto;font-size:12.5px;line-height:1.7;color:var(--ink);}
+#delete-list-items .delete-list-missing{color:var(--ink-soft);}
+.delete-list-actions{display:flex;gap:8px;margin-top:10px;}
+.delete-list-actions button{flex:1;padding:10px;border-radius:8px;font-size:13px;font-weight:800;cursor:pointer;}
+#delete-list-cancel{border:1px solid var(--line);background:transparent;color:var(--ink);}
+#delete-list-execute{border:1px solid var(--danger);background:var(--danger);color:#fff;}
+#delete-list-execute:disabled{opacity:.45;cursor:default;}
 /* === v5: main tabs / memo & knowledge cards / link map === */
 #main-tabs{display:flex;gap:2px;background:var(--bg-canvas);border-radius:999px;padding:2px;margin:8px 12px 0;align-self:flex-start;}
 .main-tab{border:0;background:transparent;color:var(--ink-soft);font-size:13px;font-weight:700;padding:7px 18px;border-radius:999px;cursor:pointer;}
@@ -1352,6 +1364,21 @@ body.book-mode #main-tabs{display:none !important;}
       <button id="diag-import-file" type="button">📁 ファイルから読み込み</button>
       <input type="file" id="import-file-input" accept=".json,application/json" class="sr-only">
     </div>
+    <div class="diag-backup-section">
+      <div class="diag-backup-label">🗑 削除リストで一括削除（対象を確認してから実行します）</div>
+      <button id="diag-delete-list-file" type="button">📁 削除リストJSONを読み込む</button>
+      <input type="file" id="delete-list-file-input" accept=".json,application/json" class="sr-only">
+      <div id="delete-list-preview" hidden>
+        <div id="delete-list-summary"></div>
+        <div id="delete-list-warning">⚠️ 削除は取り消せません。実行前に全データのバックアップを書き出すことをおすすめします。削除したIDは記録され、Googleドライブ同期でも復活しません。</div>
+        <ol id="delete-list-items"></ol>
+        <button id="delete-list-backup" type="button">📁 実行前に全データを書き出す</button>
+        <div class="delete-list-actions">
+          <button id="delete-list-cancel" type="button">キャンセル</button>
+          <button id="delete-list-execute" type="button">削除を実行する</button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1377,7 +1404,7 @@ var IN_IFRAME = (function(){
 })();
 
 /* ===================== constants ===================== */
-var APP_VERSION = 'v6.20';
+var APP_VERSION = 'v6.21';
 var TYPE_META = {
   movementGood:  { label:'良い動作',   cssVar:'--accent-movement-good' },
   movementError: { label:'動作エラー', cssVar:'--accent-movement-error' },
@@ -1562,6 +1589,92 @@ function recordRecent(id){
 
 var LOCAL_CACHE_KEY = 'ema_nodes_cache_v1';
 
+/* ---- v6.21: 削除済みIDの記録（tombstone） ----
+   一括削除・通常削除で消したIDを端末に記録し、Drive同期のペイロードにも
+   含める。同期はIDマージで削除が伝播しないため、この記録がないと
+   古いリモート／他端末のデータから削除済み項目が復活する。
+   明示的なファイル取り込み（復元）はユーザーの意思として優先し、
+   取り込んだIDの記録は解除する。 */
+var DELETED_IDS_KEY = 'ema_deleted_ids_v1';
+var deletedNodeIds = (function(){
+  try{
+    var r = JSON.parse(localStorage.getItem(DELETED_IDS_KEY) || '[]');
+    return new Set(Array.isArray(r) ? r.filter(function(x){ return typeof x === 'string' && x; }) : []);
+  }catch(e){ return new Set(); }
+})();
+function saveDeletedIds(){
+  try{ localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(Array.from(deletedNodeIds))); }catch(e){}
+}
+function addDeletedIds(ids){
+  var changed = false;
+  (ids || []).forEach(function(id){
+    if(typeof id === 'string' && id && !deletedNodeIds.has(id)){ deletedNodeIds.add(id); changed = true; }
+  });
+  if(changed) saveDeletedIds();
+  return changed;
+}
+function removeDeletedIds(ids){
+  var changed = false;
+  (ids || []).forEach(function(id){
+    if(deletedNodeIds.delete(id)) changed = true;
+  });
+  if(changed) saveDeletedIds();
+  return changed;
+}
+/* 残る項目の relatedIds から削除対象への参照だけを除去する */
+function cleanDeletedReferences(idSet){
+  var cleaned = 0;
+  Object.keys(nodesById).forEach(function(id){
+    if(idSet.has(id)) return;
+    var n = nodesById[id];
+    if(!n || !Array.isArray(n.relatedIds)) return;
+    if(n.relatedIds.some(function(r){ return idSet.has(r); })){
+      n.relatedIds = n.relatedIds.filter(function(r){ return !idSet.has(r); });
+      cleaned++;
+    }
+  });
+  return cleaned;
+}
+/* 指定IDを削除し、関連参照・最近見た・しおり等の端末側参照も掃除する。
+   子項目への連鎖削除はしない（一括削除の安全側。呼び出し側で事前に弾く）。
+   保存・再描画は呼び出し側が行う。 */
+function applyDeletedIds(ids){
+  var idSet = new Set((ids || []).filter(function(id){ return typeof id === 'string' && id; }));
+  if(!idSet.size) return { deleted: 0, cleaned: 0 };
+  addDeletedIds(Array.from(idSet));
+  var present = Array.from(idSet).filter(function(id){ return !!nodesById[id]; });
+  var cleaned = cleanDeletedReferences(idSet);
+  present.forEach(function(id){ delete nodesById[id]; });
+  try{
+    var recent = loadRecentIds().filter(function(id){ return !idSet.has(id); });
+    localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
+  }catch(e){}
+  try{
+    var bm = JSON.parse(localStorage.getItem('ema_bookmarks_v1') || '[]');
+    if(Array.isArray(bm)) localStorage.setItem('ema_bookmarks_v1', JSON.stringify(bm.filter(function(id){ return !idSet.has(id); })));
+  }catch(e){}
+  try{
+    if(idSet.has(localStorage.getItem('ema_book_pos_v1'))) localStorage.removeItem('ema_book_pos_v1');
+  }catch(e){}
+  if(typeof panelHistory !== 'undefined' && Array.isArray(panelHistory)){
+    panelHistory = panelHistory.filter(function(id){ return !idSet.has(id); });
+  }
+  if(selectedId && idSet.has(selectedId)){
+    selectedId = null;
+    var panel = document.getElementById('detail-panel');
+    if(panel) panel.classList.remove('open');
+    var backdrop = document.getElementById('backdrop');
+    if(backdrop) backdrop.classList.remove('show');
+  }
+  if(typeof bookCurrentId !== 'undefined' && bookCurrentId && idSet.has(bookCurrentId)) bookCurrentId = null;
+  if(typeof bookExcerpt !== 'undefined' && bookExcerpt && Array.isArray(bookExcerpt.entries)){
+    bookExcerpt.entries = bookExcerpt.entries.filter(function(e){ return !idSet.has(e.id); });
+    if(!bookExcerpt.entries.length) bookExcerpt = null;
+    else if(bookExcerpt.index >= bookExcerpt.entries.length) bookExcerpt.index = bookExcerpt.entries.length - 1;
+  }
+  return { deleted: present.length, cleaned: cleaned };
+}
+
 /* ---- 差分同期のための変更追跡 ----
    persist のたびに、前回保存時のスナップショット（id→JSON文字列）と現状を
    ノード単位で比較し、未同期の変更ノードIDを DIRTY_KEY に保持する。
@@ -1608,7 +1721,14 @@ function downloadJsonFile(obj, filename){
 /* 貼り付け取り込みとファイル取り込みで共通のマージ処理。
    idキーで nodesById にマージし、保存・再描画・トーストまで行う。 */
 function mergeImportedNodes(obj){
-  Object.keys(obj).forEach(function(id){ nodesById[id] = obj[id]; });
+  removeDeletedIds(Object.keys(obj));
+  Object.keys(obj).forEach(function(id){
+    var n = obj[id];
+    if(n && Array.isArray(n.relatedIds)){
+      n.relatedIds = n.relatedIds.filter(function(r){ return !deletedNodeIds.has(r); });
+    }
+    nodesById[id] = n;
+  });
   persistLocalCache();
   renderListView();
   if(selectedId && nodesById[selectedId]) renderPanelContent(nodesById[selectedId]);
@@ -1794,6 +1914,10 @@ function bootstrapStorage(){
 function init(){
   loadCollapsed();
   loadLocalCache();
+  if(deletedNodeIds.size){
+    var swept = applyDeletedIds(Array.from(deletedNodeIds));
+    if(swept.deleted || swept.cleaned) persistLocalCache();
+  }
   ensureRoots();
   $('#empty-state').hidden = Object.keys(nodesById).length > 0;
   bindUI();
@@ -1936,16 +2060,7 @@ function deleteNode(id){
   var node = nodesById[id];
   if(!node || (node.parentId === null && node.kind !== 'memo' && node.kind !== 'knowledge')) return;
   var toDelete = [id].concat(collectDescendantIds(id));
-  var toDeleteSet = new Set(toDelete);
-
-  for(var k in nodesById){
-    if(toDeleteSet.has(k)) continue;
-    var n = nodesById[k];
-    if(n.relatedIds && n.relatedIds.some(function(r){return toDeleteSet.has(r);})){
-      n.relatedIds = n.relatedIds.filter(function(r){return !toDeleteSet.has(r);});
-    }
-  }
-  toDelete.forEach(function(nid){ delete nodesById[nid]; });
+  applyDeletedIds(toDelete);
   persistLocalCache();
   closePanel();
   renderListView();
@@ -6283,6 +6398,7 @@ function buildDiagText(){
     'localStorage自己テスト: ' + LS_TEST,
     'location.href: ' + location.href,
     '現在保存されているノード数: ' + Object.keys(nodesById).length,
+    '削除済みとして記録しているID数: ' + deletedNodeIds.size,
     '未同期の変更ノード数: ' + dirtyNodeIds.size,
     '保存先: ' + (storageBackend === 'idb' ? 'IndexedDB (ema_atlas_db)' : 'localStorage'),
     '保存先の状態: ' + storageStatus,
@@ -6415,6 +6531,141 @@ function bindDiagUI(){
     };
     reader.onerror = function(){ showToast('ファイルの読み込みに失敗しました'); };
     reader.readAsText(file);
+  });
+
+  /* v6.21: 削除リストJSONを読み込み、対象を確認表示してから一括削除する */
+  var pendingDeleteItems = null;
+  function parseDeleteList(obj){
+    var raw = null;
+    if(Array.isArray(obj)) raw = obj;
+    else if(obj && Array.isArray(obj.items)) raw = obj.items;
+    else if(obj && Array.isArray(obj.deletedIds)) raw = obj.deletedIds;
+    else if(obj && Array.isArray(obj.ids)) raw = obj.ids;
+    if(!raw) return null;
+    var seen = {}, items = [];
+    raw.forEach(function(entry){
+      var id = typeof entry === 'string' ? entry : (entry && typeof entry.id === 'string' ? entry.id : '');
+      if(!id || seen[id]) return;
+      seen[id] = true;
+      items.push({ id: id, title: (entry && typeof entry.title === 'string') ? entry.title : '' });
+    });
+    return items;
+  }
+  function deleteListBlockers(idSet){
+    var blockers = [];
+    idSet.forEach(function(id){
+      var n = nodesById[id];
+      if(!n) return;
+      if(n.kind === 'category' || (n.parentId === null && n.kind !== 'memo' && n.kind !== 'knowledge')){
+        blockers.push('「' + (n.title || id) + '」は分類／ルートのため一括削除できません');
+      }
+    });
+    Object.keys(nodesById).forEach(function(id){
+      if(idSet.has(id)) return;
+      var n = nodesById[id];
+      if(!n) return;
+      if(n.parentId && idSet.has(n.parentId)){
+        blockers.push('「' + (n.title || id) + '」の親項目が削除対象に含まれています');
+      }
+      if(n.causeId && idSet.has(n.causeId)){
+        blockers.push('メニュー「' + (n.title || id) + '」の原因項目が削除対象に含まれています');
+      }
+      if(Array.isArray(n.steps) && n.steps.some(function(s){ return s && idSet.has(s.id); })){
+        blockers.push('メニュー「' + (n.title || id) + '」の構成に削除対象が含まれています');
+      }
+    });
+    return blockers;
+  }
+  function showDeleteListPreview(items){
+    pendingDeleteItems = items;
+    var idSet = new Set(items.map(function(it){ return it.id; }));
+    var present = items.filter(function(it){ return !!nodesById[it.id]; });
+    var missing = items.filter(function(it){ return !nodesById[it.id]; });
+    var mismatches = present.filter(function(it){
+      return it.title && nodesById[it.id].title !== it.title;
+    });
+    var blockers = deleteListBlockers(idSet);
+    var cleanedCount = 0;
+    Object.keys(nodesById).forEach(function(id){
+      if(idSet.has(id)) return;
+      var n = nodesById[id];
+      if(n && Array.isArray(n.relatedIds) && n.relatedIds.some(function(r){ return idSet.has(r); })) cleanedCount++;
+    });
+    var total = Object.keys(nodesById).length;
+    var lines = ['削除リスト ' + items.length + '件中、この端末にあるもの ' + present.length + '件' +
+      '（実行後 ' + total + '件 → ' + (total - present.length) + '件）。' +
+      '関連リンクの掃除対象は ' + cleanedCount + '件です。'];
+    if(missing.length) lines.push('この端末にないもの ' + missing.length + '件はそのまま記録だけされます。');
+    if(mismatches.length) lines.push('⚠️ タイトルが一致しないものが ' + mismatches.length + '件あるため実行できません。');
+    blockers.forEach(function(b){ lines.push('⚠️ ' + b + 'ため実行できません。'); });
+    $('#delete-list-summary').textContent = lines.join('\n');
+    var list = $('#delete-list-items');
+    list.innerHTML = '';
+    items.forEach(function(it){
+      var li = document.createElement('li');
+      var node = nodesById[it.id];
+      if(node){
+        li.textContent = (node.title || '(無題)') +
+          (mismatches.indexOf(it) !== -1 ? '（リスト記載: ' + it.title + '）' : '');
+      } else {
+        li.className = 'delete-list-missing';
+        li.textContent = (it.title || it.id) + '（この端末にありません）';
+      }
+      list.appendChild(li);
+    });
+    var execBtn = $('#delete-list-execute');
+    execBtn.disabled = !present.length || mismatches.length > 0 || blockers.length > 0;
+    execBtn.textContent = present.length ? (present.length + '件を削除する（取り消し不可）') : '削除するものがありません';
+    $('#delete-list-preview').hidden = false;
+  }
+  function hideDeleteListPreview(){
+    pendingDeleteItems = null;
+    $('#delete-list-preview').hidden = true;
+  }
+  var deleteListInput = $('#delete-list-file-input');
+  $('#diag-delete-list-file').addEventListener('click', function(){
+    deleteListInput.click();
+  });
+  deleteListInput.addEventListener('change', function(){
+    var file = deleteListInput.files && deleteListInput.files[0];
+    deleteListInput.value = '';
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var obj = JSON.parse(String(reader.result || ''));
+        var items = parseDeleteList(obj);
+        if(!items || !items.length) throw new Error('invalid');
+        showDeleteListPreview(items);
+      }catch(e){
+        hideDeleteListPreview();
+        showToast('削除リストの読み込みに失敗しました。ファイルの形式を確認してください');
+      }
+    };
+    reader.onerror = function(){ showToast('ファイルの読み込みに失敗しました'); };
+    reader.readAsText(file);
+  });
+  $('#delete-list-backup').addEventListener('click', function(){
+    downloadJsonFile(nodesById, 'atlas-backup-before-delete-' + atlasDateStamp() + '.json');
+    showToast('削除前の全データをファイルに書き出しました（' + Object.keys(nodesById).length + '件）');
+  });
+  $('#delete-list-cancel').addEventListener('click', function(){
+    hideDeleteListPreview();
+    showToast('一括削除をキャンセルしました');
+  });
+  $('#delete-list-execute').addEventListener('click', function(){
+    if(!pendingDeleteItems) return;
+    var presentCount = pendingDeleteItems.filter(function(it){ return !!nodesById[it.id]; }).length;
+    if(!presentCount) return;
+    if(!confirm(presentCount + '件を削除します。この操作は取り消せません。実行しますか？')) return;
+    var result = applyDeletedIds(pendingDeleteItems.map(function(it){ return it.id; }));
+    hideDeleteListPreview();
+    persistLocalCache();
+    if(currentPage === 'search') renderSearchPage();
+    else renderListView();
+    if(selectedId && nodesById[selectedId]) renderPanelContent(nodesById[selectedId]);
+    text.textContent = buildDiagText();
+    showToast('削除しました（' + result.deleted + '件）。現在 ' + Object.keys(nodesById).length + '件です');
   });
 
   $('#diag-import').addEventListener('click', function(){
@@ -6557,7 +6808,10 @@ function driveIsLocalChanged(id){
 function driveHasChanges(){
   var ids = Object.keys(nodesById);
   for(var i = 0; i < ids.length; i++){ if(driveIsLocalChanged(ids[i])) return true; }
-  return false;
+  /* 削除済みIDが前回同期の base に残っていれば、リモートからも消す送信が必要 */
+  var hasDeletedInBase = false;
+  deletedNodeIds.forEach(function(id){ if(id in driveBase) hasDeletedInBase = true; });
+  return hasDeletedInBase;
 }
 function driveHashesCurrent(){
   var snap = {};
@@ -6639,14 +6893,24 @@ function driveApplyRemote(remote, force){
   driveLastRemoteUpdatedAt = remote.updatedAt;
   var firstSync = !driveBaseReady;
   var changed = 0;
+  /* 削除済みIDはリモート分と合流させ、ローカルに残っていれば消す。
+     「ドライブに合わせる」（force）でも削除済み項目は復活させない。 */
+  if(Array.isArray(remote.deletedIds)) addDeletedIds(remote.deletedIds);
+  if(deletedNodeIds.size){
+    var swept = applyDeletedIds(Array.from(deletedNodeIds));
+    changed += swept.deleted + swept.cleaned;
+  }
   var remoteHashes = {};
   Object.keys(remote.nodes).forEach(function(id){
     var rj = null;
     try{ rj = JSON.stringify(remote.nodes[id]); }catch(e){ return; }
     remoteHashes[id] = driveHash(rj);
+    if(deletedNodeIds.has(id)) return; // 削除済みは取り込まない
     if(!force && !firstSync && driveIsLocalChanged(id)) return; // ローカル変更はローカル優先
     if(rj !== driveNodeJson(id)){ nodesById[id] = remote.nodes[id]; changed++; }
   });
+  /* リモート側の古い relatedIds が削除済みIDを指していたら掃除する */
+  if(deletedNodeIds.size) changed += cleanDeletedReferences(deletedNodeIds);
   // base は「リモートの状態」に合わせる（初回はリモート分のみ＝端末固有分は未送信として残る）
   Object.keys(remoteHashes).forEach(function(id){ driveBase[id] = remoteHashes[id]; });
   driveBaseReady = true;
@@ -6713,7 +6977,7 @@ function driveUpload(force){
   driveSetStatus('同期中…');
   driveGetToken(false, function(token){
     if(!token){ driveSyncBusy = false; driveSetStatus('再連携が必要です（下の「ドライブと連携する」を押し直してください）'); return; }
-    var payload = { app: 'ema-atlas', kind: 'drive-sync', version: 1, updatedAt: Date.now(), deviceId: driveDeviceId, nodes: nodesById };
+    var payload = { app: 'ema-atlas', kind: 'drive-sync', version: 1, updatedAt: Date.now(), deviceId: driveDeviceId, nodes: nodesById, deletedIds: Array.from(deletedNodeIds) };
     var body = JSON.stringify(payload);
     var uploadedHashes = driveHashesCurrent();
     var uploadedIds = Object.keys(nodesById);
